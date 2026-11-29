@@ -17,8 +17,4 @@ class Periode extends Model
     public function penempatan(){
         return $this->hasMany(Penempatan::class, 'id_periode');
     }
-
-    public function aspekPenilaian(){
-        return $this->hasMany(AspekPenilaian::class, 'id_periode');
-    }
 }

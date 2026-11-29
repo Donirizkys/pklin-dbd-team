@@ -8,6 +8,9 @@ use App\Models\Mitra;
 use App\Models\Penempatan;
 use App\Models\Periode;
 use App\Models\User;
+use App\Models\Aturan;
+use App\Models\HariLibur;
+use App\Models\AspekPenilaian;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder{
@@ -28,12 +31,13 @@ class DatabaseSeeder extends Seeder{
             ['name' => 'Guru 1', 'password' => 'passwordguru1', 'role' => 'guru']
         );
 
-        $guru = Guru::firstOrCreate(
+        $guru = Guru::updateOrCreate(
             ['id_user' => $userGuru->id],
             [
                 'nip' => '242220321', 
                 'nama' => 'Guru 1',
-                'email' => 'guru190@gmail.com'
+                'email' => 'guru190@gmail.com',
+                'no_telp' => '08232131321'
             ]
         );
 
@@ -75,5 +79,24 @@ class DatabaseSeeder extends Seeder{
 
             ]
         );
+
+        Aturan::firstOrCreate(
+            ['id_mitra' => $mitra->id],
+            ['jam_masuk' => '08:00:00', 'jam_pulang' => '16:00:00', 'radius_gps' => 50]
+        );
+
+        HariLibur::firstOrCreate(
+            ['id_mitra' => $mitra->id, 'tanggal' => '2026-12-25'],
+            ['keterangan' => 'Hari Natal']
+        );
+
+        foreach([
+            ['Disiplin', 20],
+            ['Kerja Sama', 20],
+            ['Keterampilan', 30],
+            ['Tanggung Jawab', 30],
+        ] as [$nama, $bobot]){
+            AspekPenilaian::firstOrCreate(['nama_aspek' =>$nama], ['bobot' => $bobot]);
+        }
     }
 }
