@@ -6,7 +6,9 @@
 <main class="login-wrap">
   <form class="login-card" method="POST" action="{{ route('login.process') }}" autocomplete="off" novalidate>
     @csrf
-    <div class="login-logo"><x-icon name="book" :size="24" /></div>
+    <div class="login-logo">
+    <img src="{{ asset('images/Logo_PKLin.png') }}" alt="Logo Presensi PKL">
+    </div>
     <h1>LOGIN {{ config('app.name') }}</h1>
 
     @if ($errors->any())
@@ -36,7 +38,7 @@
   </form>
 </main>
 <footer class="login-foot">
-  <span>&copy; {{ date('Y') }} {{ config('app.name') }}</span>
+  <span>&copy; {{ date('Y') }} PKLin DBD Team</span>
   <nav><a href="#" data-soon>Kebijakan Privasi</a><a href="#" data-soon>Syarat &amp; Ketentuan</a><a href="#" data-soon>Bantuan</a></nav>
 </footer>
 @endsection
