@@ -262,3 +262,38 @@ a.pg:hover{background:var(--blue-l)}
 /* ===== Dashboard mitra ===== */
 .mt-welcome h1{font-size:20px}
 .mt-welcome .welcome-mid{margin-left:auto;text-align:right}
+
+/* ===== Kelola Data ===== */
+.page-title{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.page-sub{margin:4px 0 0;font-size:13px;color:#475569}
+.alert-ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:10px 14px;font-size:13px}
+.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid #eef1f7;margin:0}
+.filter-label{font-size:13px;color:#475569}
+.sel{border:1px solid #d7deec;background:#fff;color:#1e293b;border-radius:8px;padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;outline:none}
+.sel:focus{border-color:var(--blue)}
+.filter-bar .btn-primary{margin-left:auto}
+.tbl .chk{width:44px;text-align:center}
+.tbl .aksi{text-align:right;white-space:nowrap;width:130px}
+.cell-sub{display:block;font-size:12px;color:#64748b;margin-top:2px}
+.badge-warn{display:inline-flex;align-items:center;gap:5px;background:#fef3c7;color:#92400e;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+.ib-blue{color:#1d4ed8}
+.ib-red{color:#dc2626}
+
+/* Form pop up */
+.modal-lg{max-width:640px;max-height:90vh;overflow-y:auto}
+.fm-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.fm-field{display:flex;flex-direction:column;gap:6px}
+.fm-field.full{grid-column:1/-1}
+.fm-field label{font-size:12px;font-weight:600;color:#334155}
+.fm-field label i{color:#dc2626;font-style:normal}
+.fm-input{width:100%;border:1.5px solid #d7deec;border-radius:10px;background:#f8fafc;padding:10px 12px;font:inherit;font-size:14px;outline:none}
+.fm-input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.fm-input.invalid{border-color:#dc2626}
+textarea.fm-input{min-height:72px;resize:vertical}
+.fm-hint{font-size:11px;color:#64748b}
+.fm-err{font-size:11px;color:#dc2626}
+.fm-sep{grid-column:1/-1;margin-top:6px;padding-top:12px;border-top:1px solid #eef1f7;font-size:12px;font-family:var(--mono);letter-spacing:.05em;color:#334155;text-transform:uppercase}
+.fm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.btn-ghost{border:1px solid #d7deec;background:#fff;color:#334155;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn-ghost:hover{background:var(--blue-l)}
+@media (max-width:700px){.fm-grid{grid-template-columns:1fr}}

@@ -134,4 +134,23 @@
     });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') pm.hidden = true; });
   }
+
+    // Pop up form (Kelola Data)
+  document.addEventListener('click', function (ev) {
+    var op = ev.target.closest('[data-modal-open]');
+    if (op) { var m = document.getElementById(op.dataset.modalOpen); if (m) m.hidden = false; return; }
+    var box = ev.target.closest('.js-modal');
+    if (ev.target.classList.contains('js-modal') || (box && ev.target.closest('[data-modal-close]'))) box.hidden = true;
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') document.querySelectorAll('.js-modal').forEach(function (m) { m.hidden = true; });
+  });
+  var auto = document.querySelector('[data-auto-open]');
+  if (auto) { var am = document.getElementById(auto.dataset.autoOpen); if (am) am.hidden = false; }
+
+  // Centang semua baris
+  var chkAll = document.getElementById('checkAll');
+  if (chkAll) chkAll.addEventListener('change', function () {
+    document.querySelectorAll('.rowchk').forEach(function (c) { c.checked = chkAll.checked; });
+  });
 })();

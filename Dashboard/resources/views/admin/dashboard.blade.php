@@ -4,7 +4,7 @@
 @php
     $menu = [
         ['dashboard', 'dashboard', 'Dashboard', 'admin.dashboard'],
-        ['kelola', 'edit', 'Kelola Data', null],
+        ['kelola', 'edit', 'Kelola Data', 'admin.kelola.index'],
         ['penempatan', 'building', 'Penempatan PKL', null],
         ['monitoring', 'pin', 'Monitoring Presensi Global', null],
         ['laporan', 'chart', 'Laporan & Rekap', null],
