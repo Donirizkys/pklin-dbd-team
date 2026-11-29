@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\{Guru, Mitra, Periode, Siswa, User};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class KelolaDataController extends Controller
 {
@@ -37,7 +38,6 @@ class KelolaDataController extends Controller
             'jurusan' => 'nullable|string|max:50',
             'penempatan' => 'nullable|in:sudah,belum',
             'guru' => 'nullable|integer',
-            'nama_pembimbing' => 'nullable|string|max:100',
             'urut' => 'nullable|in:az,za',
         ]);
         $tab = $input['tab'] ?? 'siswa';
@@ -46,7 +46,6 @@ class KelolaDataController extends Controller
         $jur = $input['jurusan'] ?? '';
         $penempatan = $input['penempatan'] ?? '';
         $guruId = $input['guru'] ?? null;
-        $npb = $input['nama_pembimbing'] ?? '';
         $dir = ($input['urut'] ?? 'az') === 'za' ? 'desc' : 'asc';
 
         // Tahun ajaran (periode)
@@ -57,7 +56,7 @@ class KelolaDataController extends Controller
         $aktif = fn ($x) => $x->where('status', 'aktif')->when($pid, fn ($y) => $y->where('id_periode', $pid));
 
         if ($tab === 'siswa') {
-            $rows = Siswa::with(['penempatan' => fn ($x) => $aktif($x)->latest('id'), 'penempatan.mitra', 'penempatan.guru'])
+            $rows = Siswa::with(['user', 'penempatan' => fn ($x) => $aktif($x)->latest('id'), 'penempatan.mitra', 'penempatan.guru'])
                 ->when($q, fn ($x) => $x->where(fn ($y) => $y->where('nama', 'like', "%$q%")->orWhere('nis', 'like', "%$q%")->orWhere('kelas', 'like', "%$q%")))
                 ->when($jur, fn ($x) => $x->where(fn ($y) => $y->where('kelas', 'like', "% $jur")->orWhere('kelas', 'like', "% $jur %")))
                 ->when($penempatan === 'sudah', fn ($x) => $x->whereHas('penempatan', $aktif))
@@ -70,30 +69,66 @@ class KelolaDataController extends Controller
                     $s->lokasi = $p?->mitra?->nama_instansi;
                     $s->guru_nama = $p?->guru?->nama;
                     $s->guru_nip = $p?->guru?->nip;
+                    $s->view = [
+                        'Nama' => $s->nama, 'NIS' => $s->nis, 'Kelas & Jurusan' => $s->kelas,
+                        'No. Telp' => $s->no_telp, 'Email' => $s->email, 'Alamat' => $s->alamat,
+                        'Lokasi Mitra PKL' => $s->lokasi ?? 'Belum ditempatkan',
+                        'Pembimbing Sekolah' => $s->guru_nama ? $s->guru_nama . ' (NIP. ' . $s->guru_nip . ')' : null,
+                        'Username' => $s->user?->username, 'Status Akun' => ucfirst($s->user?->status ?? '-'),
+                    ];
+                    $s->edit = [
+                        'nama' => $s->nama, 'nis' => $s->nis, 'kelas' => $s->kelas, 'no_telp' => $s->no_telp,
+                        'email' => $s->email, 'alamat' => $s->alamat, 'username' => $s->user?->username,
+                    ];
                     return $s;
                 });
         } elseif ($tab === 'pembimbing') {
-            $rows = Guru::when($q, fn ($x) => $x->where(fn ($y) => $y->where('nama', 'like', "%$q%")->orWhere('nip', 'like', "%$q%")->orWhere('email', 'like', "%$q%")))
-                ->orderBy('nama', $dir)->paginate($per)->withQueryString();
+            $rows = Guru::with('user')->withCount(['penempatan as jml' => $aktif])
+                ->when($q, fn ($x) => $x->where(fn ($y) => $y->where('nama', 'like', "%$q%")->orWhere('nip', 'like', "%$q%")->orWhere('email', 'like', "%$q%")))
+                ->orderBy('nama', $dir)->paginate($per)->withQueryString()
+                ->through(function ($g) {
+                    $g->view = [
+                        'Nama' => $g->nama, 'NIP' => $g->nip, 'Email' => $g->email, 'No. Telp' => $g->no_telp,
+                        'Siswa Bimbingan Aktif' => $g->jml . ' siswa',
+                        'Username' => $g->user?->username, 'Status Akun' => ucfirst($g->user?->status ?? '-'),
+                    ];
+                    $g->edit = ['nama' => $g->nama, 'nip' => $g->nip, 'email' => $g->email, 'no_telp' => $g->no_telp, 'username' => $g->user?->username];
+                    return $g;
+                });
         } else {
-            $rows = Mitra::when($q, fn ($x) => $x->where(fn ($y) => $y->where('nama_instansi', 'like', "%$q%")->orWhere('nama_pembimbing', 'like', "%$q%")->orWhere('alamat', 'like', "%$q%")))
-                ->when($npb, fn ($x) => $x->where('nama_pembimbing', $npb))
-                ->orderBy('nama_instansi', $dir)->paginate($per)->withQueryString();
+            $rows = Mitra::with('user')->withCount(['penempatan as jml' => $aktif])
+                ->when($q, fn ($x) => $x->where(fn ($y) => $y->where('nama_instansi', 'like', "%$q%")->orWhere('nama_pembimbing', 'like', "%$q%")->orWhere('alamat', 'like', "%$q%")))
+                ->orderBy('nama_instansi', $dir)->paginate($per)->withQueryString()
+                ->through(function ($m) {
+                    $m->view = [
+                        'Nama Instansi' => $m->nama_instansi, 'Nama Pembimbing' => $m->nama_pembimbing,
+                        'Alamat' => $m->alamat, 'No. Telp' => $m->no_telp,
+                        'Koordinat' => $m->latitude . ', ' . $m->longitude,
+                        'Siswa Magang Aktif' => $m->jml . ' siswa',
+                        'Username' => $m->user?->username, 'Status Akun' => ucfirst($m->user?->status ?? '-'),
+                    ];
+                    $m->edit = [
+                        'nama_instansi' => $m->nama_instansi, 'nama_pembimbing' => $m->nama_pembimbing, 'alamat' => $m->alamat,
+                        'no_telp' => $m->no_telp, 'latitude' => $m->latitude, 'longitude' => $m->longitude, 'username' => $m->user?->username,
+                    ];
+                    return $m;
+                });
         }
 
         $jurusanList = Siswa::distinct()->pluck('kelas')
             ->map(fn ($k) => preg_match('/^(?:X|XI|XII)\s+(.+?)(?:\s+\d+)?$/i', trim($k), $m) ? strtoupper($m[1]) : null)
             ->filter()->unique()->sort()->values();
         $guruList = Guru::orderBy('nama')->get(['id', 'nama']);
-        $mitraPembimbingList = Mitra::distinct()->orderBy('nama_pembimbing')->pluck('nama_pembimbing');
         $counts = ['siswa' => Siswa::count(), 'pembimbing' => Guru::count(), 'mitra' => Mitra::count()];
         $urut = $dir === 'desc' ? 'za' : 'az';
 
         return view('admin.kelola-data', compact(
-            'tab', 'q', 'rows', 'counts', 'jur', 'penempatan', 'guruId', 'npb', 'urut',
-            'jurusanList', 'guruList', 'mitraPembimbingList', 'periodeList', 'periodeDipilih'
+            'tab', 'q', 'rows', 'counts', 'jur', 'penempatan', 'guruId', 'urut',
+            'jurusanList', 'guruList', 'periodeList', 'periodeDipilih'
         ));
     }
+
+    // ===================== TAMBAH =====================
 
     public function storeSiswa(Request $request)
     {
@@ -111,8 +146,8 @@ class KelolaDataController extends Controller
         DB::transaction(function () use ($d) {
             $u = User::create(['name' => $d['nama'], 'username' => $d['username'], 'password' => $d['password'], 'role' => 'siswa', 'status' => 'aktif']);
             Siswa::create([
-                'id_user' => $u->id, 'nis' => $d['nis'], 'nama' => $d['nama'],
-                'kelas' => $d['kelas'], 'no_telp' => $d['no_telp'] ?? null, 'email' => $d['email'], 'alamat' => $d['alamat'] ?? null,
+                'id_user' => $u->id, 'nis' => $d['nis'], 'nama' => $d['nama'], 'kelas' => $d['kelas'],
+                'no_telp' => $d['no_telp'] ?? null, 'email' => $d['email'], 'alamat' => $d['alamat'] ?? null,
             ]);
         });
 
@@ -160,5 +195,128 @@ class KelolaDataController extends Controller
         });
 
         return redirect()->route('admin.kelola.index', ['tab' => 'mitra'])->with('sukses', 'Mitra "' . $d['nama_instansi'] . '" berhasil ditambahkan.');
+    }
+
+    // ===================== UBAH =====================
+
+    public function updateSiswa(Request $request, Siswa $siswa)
+    {
+        $d = $request->validateWithBag('siswa_edit', [
+            'nama' => 'required|string|max:100',
+            'nis' => ['required', 'string', 'max:30', Rule::unique('siswa', 'nis')->ignore($siswa->id)],
+            'kelas' => 'required|string|max:100',
+            'no_telp' => 'nullable|string|max:20',
+            'email' => 'required|email|max:100',
+            'alamat' => 'nullable|string|max:500',
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($siswa->id_user)],
+            'password' => 'nullable|string|min:6|max:255',
+        ], $this->pesan, $this->atribut);
+
+        DB::transaction(function () use ($d, $siswa) {
+            $this->updateAkun($siswa->user, $d['nama'], $d['username'], $d['password'] ?? null);
+            $siswa->update([
+                'nis' => $d['nis'], 'nama' => $d['nama'], 'kelas' => $d['kelas'],
+                'no_telp' => $d['no_telp'] ?? null, 'email' => $d['email'], 'alamat' => $d['alamat'] ?? null,
+            ]);
+        });
+
+        return back()->with('sukses', 'Data siswa "' . $d['nama'] . '" berhasil diperbarui.');
+    }
+
+    public function updateGuru(Request $request, Guru $guru)
+    {
+        $d = $request->validateWithBag('guru_edit', [
+            'nama' => 'required|string|max:255',
+            'nip' => ['required', 'string', 'max:30', Rule::unique('guru', 'nip')->ignore($guru->id)],
+            'email' => 'required|email|max:100',
+            'no_telp' => 'nullable|string|max:20',
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($guru->id_user)],
+            'password' => 'nullable|string|min:6|max:255',
+        ], $this->pesan, $this->atribut);
+
+        DB::transaction(function () use ($d, $guru) {
+            $this->updateAkun($guru->user, $d['nama'], $d['username'], $d['password'] ?? null);
+            $guru->update(['nip' => $d['nip'], 'nama' => $d['nama'], 'email' => $d['email'], 'no_telp' => $d['no_telp'] ?? null]);
+        });
+
+        return back()->with('sukses', 'Data pembimbing "' . $d['nama'] . '" berhasil diperbarui.');
+    }
+
+    public function updateMitra(Request $request, Mitra $mitra)
+    {
+        $d = $request->validateWithBag('mitra_edit', [
+            'nama_instansi' => 'required|string|max:150',
+            'nama_pembimbing' => 'required|string|max:100',
+            'alamat' => 'required|string|max:500',
+            'no_telp' => 'nullable|string|max:20',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($mitra->id_user)],
+            'password' => 'nullable|string|min:6|max:255',
+        ], $this->pesan, $this->atribut);
+
+        DB::transaction(function () use ($d, $mitra) {
+            $this->updateAkun($mitra->user, $d['nama_instansi'], $d['username'], $d['password'] ?? null);
+            $mitra->update([
+                'nama_instansi' => $d['nama_instansi'], 'nama_pembimbing' => $d['nama_pembimbing'], 'alamat' => $d['alamat'],
+                'latitude' => $d['latitude'], 'longitude' => $d['longitude'], 'no_telp' => $d['no_telp'] ?? null,
+            ]);
+        });
+
+        return back()->with('sukses', 'Data mitra "' . $d['nama_instansi'] . '" berhasil diperbarui.');
+    }
+
+    // ===================== HAPUS =====================
+
+    public function destroySiswa(Siswa $siswa)
+    {
+        if ($siswa->penempatan()->where('status', 'aktif')->exists()) {
+            return back()->with('gagal', 'Siswa "' . $siswa->nama . '" tidak bisa dihapus karena masih memiliki penempatan PKL aktif.');
+        }
+        DB::transaction(function () use ($siswa) {
+            $siswa->user?->update(['status' => 'nonaktif']);
+            $siswa->delete();
+        });
+
+        return back()->with('sukses', 'Siswa "' . $siswa->nama . '" berhasil dihapus.');
+    }
+
+    public function destroyGuru(Guru $guru)
+    {
+        if ($guru->penempatan()->where('status', 'aktif')->exists()) {
+            return back()->with('gagal', 'Pembimbing "' . $guru->nama . '" tidak bisa dihapus karena masih membimbing siswa aktif.');
+        }
+        DB::transaction(function () use ($guru) {
+            $guru->user?->update(['status' => 'nonaktif']);
+            $guru->delete();
+        });
+
+        return back()->with('sukses', 'Pembimbing "' . $guru->nama . '" berhasil dihapus.');
+    }
+
+    public function destroyMitra(Mitra $mitra)
+    {
+        if ($mitra->penempatan()->where('status', 'aktif')->exists()) {
+            return back()->with('gagal', 'Mitra "' . $mitra->nama_instansi . '" tidak bisa dihapus karena masih memiliki siswa magang aktif.');
+        }
+        DB::transaction(function () use ($mitra) {
+            $mitra->user?->update(['status' => 'nonaktif']);
+            $mitra->delete();
+        });
+
+        return back()->with('sukses', 'Mitra "' . $mitra->nama_instansi . '" berhasil dihapus.');
+    }
+
+    private function updateAkun(?User $user, string $nama, string $username, ?string $password): void
+    {
+        if (! $user) {
+            return;
+        }
+        $user->name = $nama;
+        $user->username = $username;
+        if ($password) {
+            $user->password = $password;
+        }
+        $user->save();
     }
 }
