@@ -16,7 +16,7 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-    <img src="{{ asset('images/logo.png') }}" alt="Logo Sekolah" class="brand-logo">
+    <img src="{{ asset('images/Logo_PKLin.png') }}" alt="Logo Sekolah" class="brand-logo">
     <span>Presensi<br>PKL</span>
     </div>
     <div class="side-label">ADMINISTRASI</div>
