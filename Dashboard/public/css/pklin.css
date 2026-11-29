@@ -297,3 +297,12 @@ textarea.fm-input{min-height:72px;resize:vertical}
 .btn-ghost{border:1px solid #d7deec;background:#fff;color:#334155;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
 .btn-ghost:hover{background:var(--blue-l)}
 @media (max-width:700px){.fm-grid{grid-template-columns:1fr}}
+
+/* ===== Aksi: lihat / ubah / hapus ===== */
+.modal-sm{max-width:420px}
+.dl-grid{display:grid;grid-template-columns:160px 1fr;gap:10px 14px;font-size:13px}
+.dl-k{color:var(--muted)}
+.dl-v{font-weight:500;word-break:break-word}
+.del-text{margin:0;font-size:14px;line-height:1.6;color:#334155}
+.btn-danger{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn-danger:hover{background:#b91c1c}
