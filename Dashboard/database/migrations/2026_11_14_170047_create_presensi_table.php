@@ -15,19 +15,20 @@ return new class extends Migration
             $table->id();
             $table->foreignId('id_penempatan')->constrained('penempatan');
             $table->date('tanggal');
-            $table->time('waktu_masuk');
-            $table->time('waktu_pulang');
-            $table->decimal('latitude_masuk', 10, 7);
-            $table->decimal('longitude_masuk', 10, 7);
-            $table->decimal('latitude_pulang', 10, 7);
-            $table->decimal('longitude_pulang', 10, 7);
-            $table->decimal('jarak_masuk_meter', 8, 2);
-            $table->decimal('jarak_pulang_meter', 8, 2);
-            $table->string('foto_masuk');
-            $table->string('foto_pulang');
-            $table->string('foto_bukti');
+
+            $table->time('waktu_masuk')->nullable();
+            $table->time('waktu_pulang')->nullable();
+            $table->decimal('latitude_masuk', 10, 7)->nullable();
+            $table->decimal('longitude_masuk', 10, 7)->nullable();
+            $table->decimal('latitude_pulang', 10, 7)->nullable();
+            $table->decimal('longitude_pulang', 10, 7)->nullable();
+            $table->decimal('jarak_masuk_meter', 8, 2)->nullable();
+            $table->decimal('jarak_pulang_meter', 8, 2)->nullabel();
+            $table->string('foto_masuk')->nullabel();
+            $table->string('foto_pulang')->nullable();
+            $table->string('foto_bukti')->nullable();
             $table->string('status_kehadiran')->default('alpha');
-            $table->text('catatan');
+            $table->text('catatan')->nullable();
             $table->timestamps();
 
             $table->unique(['id_penempatan', 'tanggal']);

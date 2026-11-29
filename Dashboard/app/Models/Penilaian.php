@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use PhpParser\Node\Expr\FuncCall;
 
 class Penilaian extends Model
 {
@@ -13,7 +12,7 @@ class Penilaian extends Model
         'nilai_akhir' => 'float',
     ];
 
-    public function penilaian(){
+    public function penempatan(){
         return $this->belongsTo(Penempatan::class, 'id_penempatan');
     }
 
