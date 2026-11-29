@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\GuruDashboardController;
 use App\Http\Controllers\MitraDashboardController;
+use App\Http\Controllers\KelolaDataController;
 use App\Http\Middleware\CheckRole;
 
 Route::get('/', fn()=>redirect()->route('dashboard'));
@@ -24,3 +25,11 @@ Route::middleware('auth')->group(function(){
 
    Route::get('/mitra/dashboard', MitraDashboardController::class)->middleware(CheckRole::class.':mitra')->name('mitra.dashboard');
 });
+
+Route::middleware(CheckRole::class.':admin')->prefix('admin/kelola-data')->name('admin.kelola.')->group(function(){
+        Route::get('/',[KelolaDataController::class,'index'])->name('index');
+        Route::post('/siswa',[KelolaDataController::class,'storeSiswa'])->name('siswa.store');
+        Route::post('/pembimbing',[KelolaDataController::class,'storeGuru'])->name('guru.store');
+        Route::post('/mitra',[KelolaDataController::class,'storeMitra'])->name('mitra.store');
+    });
+
