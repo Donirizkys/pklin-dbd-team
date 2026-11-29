@@ -20,7 +20,7 @@ Route::middleware('auth')->group(function(){
     
     Route::get('/admin/dashboard',AdminDashboardController::class)->middleware(CheckRole::class.':admin')->name('admin.dashboard');
 
-//    Route::get('/guru/dashboard', GuruDashboardController::class)->middleware(CheckRole::class.':guru')->name('guru.dashboard');
+   Route::get('/guru/dashboard', GuruDashboardController::class)->middleware(CheckRole::class.':guru')->name('guru.dashboard');
 
-//    Route::get('/mitra/dashboard', MitraDashboardController::class)->middleware(CheckRole::class.':mitra')->name('mitra.dashboard');
+   Route::get('/mitra/dashboard', MitraDashboardController::class)->middleware(CheckRole::class.':mitra')->name('mitra.dashboard');
 });
