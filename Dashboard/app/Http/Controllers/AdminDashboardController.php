@@ -1,0 +1,22 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\{Siswa,Guru,Mitra,Presensi};
+use Illuminate\Http\Request;
+class AdminDashboardController extends Controller {
+    public function __invoke(Request $request) {
+        $input = $request->validate(['q'=>'nullable|string|max:100','jurusan'=>'nullable|string|max:100','tab'=>'nullable|in:siswa,pembimbing,dudi','per'=>'nullable|in:5,10,25,50']);
+        $q=$input['q']??''; $jur=$input['jurusan']??''; $tab=$input['tab']??'siswa'; $per=(int)($input['per']??10);
+        $today=Presensi::whereDate('tanggal',now('Asia/Jakarta')->toDateString());
+        $stats=['totalSiswa'=>Siswa::count(),'totalPb'=>Guru::whereHas('user',fn($x)=>$x->where('status','aktif'))->count(),'totalDudi'=>Mitra::count(),'hadir'=>(clone $today)->where('status_kehadiran','hadir')->count(),'izin'=>(clone $today)->where('status_kehadiran','izin')->count(),'alpha'=>(clone $today)->whereIn('status_kehadiran',['alpha','libur'])->count()];
+        $jurusanList=Siswa::distinct()->orderBy('kelas')->pluck('kelas');
+        if($tab==='siswa') {
+            $query=Siswa::with(['penempatan'=>fn($x)=>$x->where('status','aktif')->latest('id'),'penempatan.guru','penempatan.mitra'])->when($jur,fn($x)=>$x->where('kelas',$jur))->when($q,fn($x)=>$x->where(fn($y)=>$y->where('nama','like','%'.$q.'%')->orWhere('nis','like','%'.$q.'%')->orWhereHas('penempatan.guru',fn($z)=>$z->where('nama','like','%'.$q.'%'))->orWhereHas('penempatan.mitra',fn($z)=>$z->where('nama_instansi','like','%'.$q.'%'))));
+            $rows=$query->orderBy('id')->paginate($per)->withQueryString()->through(function($x){$p=$x->penempatan->first(); $x->nisn=$x->nis; $x->nama_perusahaan=$p?->mitra?->nama_instansi; $x->pembimbing=$p?->guru?->nama; return $x;});
+        } elseif($tab==='pembimbing') {
+            $rows=Guru::withCount(['penempatan as jml'=>fn($x)=>$x->where('status','aktif')])->when($q,fn($x)=>$x->where(fn($y)=>$y->where('nama','like','%'.$q.'%')->orWhere('nip','like','%'.$q.'%')))->orderBy('id')->paginate($per)->withQueryString()->through(function($x){$x->telp=$x->no_telp;return $x;});
+        } else {
+            $rows=Mitra::withCount(['penempatan as jml'=>fn($x)=>$x->where('status','aktif')])->when($q,fn($x)=>$x->where('nama_instansi','like','%'.$q.'%'))->orderBy('id')->paginate($per)->withQueryString()->through(function($x){$x->nama_perusahaan=$x->nama_instansi;$x->telp=$x->no_telp;return $x;});
+        }
+        return view('admin.dashboard',compact('stats','q','tab','jur','jurusanList','rows'));
+    }
+}
