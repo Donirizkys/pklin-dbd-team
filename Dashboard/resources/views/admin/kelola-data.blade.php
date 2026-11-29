@@ -7,11 +7,23 @@
         'pembimbing' => ['Data Pembimbing', $counts['pembimbing'], 'user-check'],
         'mitra' => ['Mitra DUDI', $counts['mitra'], 'building'],
     ];
+    $aksi = [
+        'siswa' => ['judul' => 'Detail Siswa', 'form' => 'formSiswaEdit', 'update' => 'admin.kelola.siswa.update', 'destroy' => 'admin.kelola.siswa.destroy', 'jenis' => 'siswa'],
+        'pembimbing' => ['judul' => 'Detail Pembimbing', 'form' => 'formGuruEdit', 'update' => 'admin.kelola.guru.update', 'destroy' => 'admin.kelola.guru.destroy', 'jenis' => 'pembimbing'],
+        'mitra' => ['judul' => 'Detail Mitra DUDI', 'form' => 'formMitraEdit', 'update' => 'admin.kelola.mitra.update', 'destroy' => 'admin.kelola.mitra.destroy', 'jenis' => 'mitra'],
+    ][$tab];
     $keep = request()->only(['q', 'periode', 'per']);
     $eS = $errors->getBag('siswa');
     $eG = $errors->getBag('guru');
     $eM = $errors->getBag('mitra');
-    $autoOpen = $eS->any() ? 'modalSiswa' : ($eG->any() ? 'modalGuru' : ($eM->any() ? 'modalMitra' : null));
+    $eSE = $errors->getBag('siswa_edit');
+    $eGE = $errors->getBag('guru_edit');
+    $eME = $errors->getBag('mitra_edit');
+    $autoOpen = null;
+    foreach (['siswa' => 'modalSiswa', 'guru' => 'modalGuru', 'mitra' => 'modalMitra', 'siswa_edit' => 'modalSiswaEdit', 'guru_edit' => 'modalGuruEdit', 'mitra_edit' => 'modalMitraEdit'] as $bag => $id) {
+        if ($errors->getBag($bag)->any()) { $autoOpen = $id; break; }
+    }
+    $editAction = fn ($bag, $route) => ($errors->getBag($bag)->any() && old('_id')) ? route($route, old('_id')) : '';
     $tombol = ['siswa' => ['modalSiswa', 'Tambah Siswa Baru'], 'pembimbing' => ['modalGuru', 'Tambah Pembimbing Baru'], 'mitra' => ['modalMitra', 'Tambah Mitra DUDI Baru']][$tab];
 @endphp
 
@@ -24,6 +36,7 @@
   </div>
 
   @if (session('sukses'))<div class="alert-ok" role="status">{{ session('sukses') }}</div>@endif
+  @if (session('gagal'))<div class="alert" role="alert">{{ session('gagal') }}</div>@endif
 
   <section class="card panel">
     <div class="tabs-row">
@@ -61,10 +74,6 @@
           <option value="za" @selected($urut === 'za')>Urutkan Nama (Z - A)</option>
         </select>
       @else
-        <select name="nama_pembimbing" class="sel" onchange="this.form.submit()">
-          <option value="">Semua Pembimbing DUDI</option>
-          @foreach ($mitraPembimbingList as $n)<option value="{{ $n }}" @selected($n === $npb)>{{ $n }}</option>@endforeach
-        </select>
         <select name="urut" class="sel" onchange="this.form.submit()">
           <option value="az" @selected($urut === 'az')>Urutkan Instansi (A - Z)</option>
           <option value="za" @selected($urut === 'za')>Urutkan Instansi (Z - A)</option>
@@ -112,9 +121,14 @@
                 <td>{{ $x->no_telp ?? '-' }}</td>
               @endif
               <td class="aksi">
-                <button type="button" class="ib" data-soon title="Lihat"><x-icon name="eye" :size="16" /></button>
-                <button type="button" class="ib ib-blue" data-soon title="Ubah"><x-icon name="pencil" :size="16" /></button>
-                <button type="button" class="ib ib-red" data-soon title="Hapus"><x-icon name="trash" :size="16" /></button>
+                <button type="button" class="ib" title="Lihat"
+                        data-view="{{ json_encode($x->view) }}" data-title="{{ $aksi['judul'] }}"><x-icon name="eye" :size="16" /></button>
+                <button type="button" class="ib ib-blue" title="Ubah"
+                        data-edit="{{ json_encode($x->edit) }}" data-form="{{ $aksi['form'] }}"
+                        data-action="{{ route($aksi['update'], $x->id) }}" data-id="{{ $x->id }}"><x-icon name="pencil" :size="16" /></button>
+                <button type="button" class="ib ib-red" title="Hapus"
+                        data-delete="{{ route($aksi['destroy'], $x->id) }}" data-kind="{{ $aksi['jenis'] }}"
+                        data-name="{{ $x->nama ?? $x->nama_instansi }}"><x-icon name="trash" :size="16" /></button>
               </td>
             </tr>
           @empty
@@ -128,6 +142,32 @@
 @endsection
 
 @section('modals')
+{{-- ===== Lihat detail (dipakai semua tab) ===== --}}
+<div class="modal js-modal" id="modalLihat" hidden>
+  <div class="modal-box modal-lg">
+    <button type="button" class="modal-x" data-modal-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
+    <h3 id="lihatJudul">Detail</h3>
+    <div class="dl-grid" id="lihatBody"></div>
+  </div>
+</div>
+
+{{-- ===== Konfirmasi hapus (dipakai semua tab) ===== --}}
+<div class="modal js-modal" id="modalHapus" hidden>
+  <div class="modal-box modal-sm">
+    <button type="button" class="modal-x" data-modal-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
+    <h3>Hapus Data</h3>
+    <p class="del-text" id="hapusTeks"></p>
+    <form method="POST" id="formHapus" action="">
+      @csrf
+      @method('DELETE')
+      <div class="fm-actions">
+        <button type="button" class="btn-ghost" data-modal-close>Batal</button>
+        <button type="submit" class="btn-danger">Ya, Hapus</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 {{-- ===== Tambah Siswa ===== --}}
 <div class="modal js-modal" id="modalSiswa" hidden>
   <div class="modal-box modal-lg">
@@ -157,6 +197,37 @@
   </div>
 </div>
 
+{{-- ===== Ubah Siswa ===== --}}
+<div class="modal js-modal" id="modalSiswaEdit" hidden>
+  <div class="modal-box modal-lg">
+    <button type="button" class="modal-x" data-modal-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
+    <h3>Ubah Data Siswa</h3>
+    <form method="POST" id="formSiswaEdit" action="{{ $editAction('siswa_edit', 'admin.kelola.siswa.update') }}">
+      @csrf
+      @method('PUT')
+      <input type="hidden" name="_id" value="{{ $eSE->any() ? old('_id') : '' }}">
+      <div class="fm-grid">
+        <x-field bag="siswa_edit" name="nama" label="Nama Lengkap" :full="true" />
+        <x-field bag="siswa_edit" name="nis" label="NIS" />
+        <x-field bag="siswa_edit" name="kelas" label="Kelas &amp; Jurusan" hint="Contoh: XII RPL 1" />
+        <x-field bag="siswa_edit" name="no_telp" label="No. Telp" :required="false" />
+        <x-field bag="siswa_edit" name="email" label="Email" type="email" />
+        <div class="fm-field full">
+          <label for="siswa_edit-alamat">Alamat</label>
+          <textarea id="siswa_edit-alamat" name="alamat" class="fm-input">{{ $eSE->any() ? old('alamat') : '' }}</textarea>
+        </div>
+        <div class="fm-sep">Akun login siswa</div>
+        <x-field bag="siswa_edit" name="username" label="Username" />
+        <x-field bag="siswa_edit" name="password" label="Kata Sandi Baru" type="password" :required="false" hint="Kosongkan jika tidak diubah" />
+      </div>
+      <div class="fm-actions">
+        <button type="button" class="btn-ghost" data-modal-close>Batal</button>
+        <button type="submit" class="btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 {{-- ===== Tambah Pembimbing ===== --}}
 <div class="modal js-modal" id="modalGuru" hidden>
   <div class="modal-box modal-lg">
@@ -176,6 +247,32 @@
       <div class="fm-actions">
         <button type="button" class="btn-ghost" data-modal-close>Batal</button>
         <button type="submit" class="btn-primary">Simpan Pembimbing</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{-- ===== Ubah Pembimbing ===== --}}
+<div class="modal js-modal" id="modalGuruEdit" hidden>
+  <div class="modal-box modal-lg">
+    <button type="button" class="modal-x" data-modal-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
+    <h3>Ubah Data Pembimbing</h3>
+    <form method="POST" id="formGuruEdit" action="{{ $editAction('guru_edit', 'admin.kelola.guru.update') }}">
+      @csrf
+      @method('PUT')
+      <input type="hidden" name="_id" value="{{ $eGE->any() ? old('_id') : '' }}">
+      <div class="fm-grid">
+        <x-field bag="guru_edit" name="nama" label="Nama Lengkap" :full="true" />
+        <x-field bag="guru_edit" name="nip" label="NIP" />
+        <x-field bag="guru_edit" name="no_telp" label="No. Telp" :required="false" />
+        <x-field bag="guru_edit" name="email" label="Email" type="email" :full="true" />
+        <div class="fm-sep">Akun login pembimbing</div>
+        <x-field bag="guru_edit" name="username" label="Username" />
+        <x-field bag="guru_edit" name="password" label="Kata Sandi Baru" type="password" :required="false" hint="Kosongkan jika tidak diubah" />
+      </div>
+      <div class="fm-actions">
+        <button type="button" class="btn-ghost" data-modal-close>Batal</button>
+        <button type="submit" class="btn-primary">Simpan Perubahan</button>
       </div>
     </form>
   </div>
@@ -206,6 +303,38 @@
       <div class="fm-actions">
         <button type="button" class="btn-ghost" data-modal-close>Batal</button>
         <button type="submit" class="btn-primary">Simpan Mitra</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{-- ===== Ubah Mitra DUDI ===== --}}
+<div class="modal js-modal" id="modalMitraEdit" hidden>
+  <div class="modal-box modal-lg">
+    <button type="button" class="modal-x" data-modal-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
+    <h3>Ubah Data Mitra DUDI</h3>
+    <form method="POST" id="formMitraEdit" action="{{ $editAction('mitra_edit', 'admin.kelola.mitra.update') }}">
+      @csrf
+      @method('PUT')
+      <input type="hidden" name="_id" value="{{ $eME->any() ? old('_id') : '' }}">
+      <div class="fm-grid">
+        <x-field bag="mitra_edit" name="nama_instansi" label="Nama Instansi" :full="true" />
+        <x-field bag="mitra_edit" name="nama_pembimbing" label="Nama Pembimbing" />
+        <x-field bag="mitra_edit" name="no_telp" label="No. Telp" :required="false" />
+        <div class="fm-field full">
+          <label for="mitra_edit-alamat">Alamat <i>*</i></label>
+          <textarea id="mitra_edit-alamat" name="alamat" class="fm-input {{ $eME->has('alamat') ? 'invalid' : '' }}" required>{{ $eME->any() ? old('alamat') : '' }}</textarea>
+          @if ($eME->has('alamat'))<span class="fm-err">{{ $eME->first('alamat') }}</span>@endif
+        </div>
+        <x-field bag="mitra_edit" name="latitude" label="Latitude" />
+        <x-field bag="mitra_edit" name="longitude" label="Longitude" />
+        <div class="fm-sep">Akun login mitra</div>
+        <x-field bag="mitra_edit" name="username" label="Username" />
+        <x-field bag="mitra_edit" name="password" label="Kata Sandi Baru" type="password" :required="false" hint="Kosongkan jika tidak diubah" />
+      </div>
+      <div class="fm-actions">
+        <button type="button" class="btn-ghost" data-modal-close>Batal</button>
+        <button type="submit" class="btn-primary">Simpan Perubahan</button>
       </div>
     </form>
   </div>

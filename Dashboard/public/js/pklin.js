@@ -153,4 +153,46 @@
   if (chkAll) chkAll.addEventListener('change', function () {
     document.querySelectorAll('.rowchk').forEach(function (c) { c.checked = chkAll.checked; });
   });
+
+    // Aksi tabel Kelola Data: lihat, ubah, hapus
+  document.addEventListener('click', function (ev) {
+    var view = ev.target.closest('[data-view]');
+    if (view) {
+      var d = JSON.parse(view.dataset.view), body = document.getElementById('lihatBody');
+      document.getElementById('lihatJudul').textContent = view.dataset.title;
+      body.textContent = '';
+      Object.keys(d).forEach(function (k) {
+        var a = document.createElement('span'); a.className = 'dl-k'; a.textContent = k;
+        var b = document.createElement('span'); b.className = 'dl-v';
+        b.textContent = (d[k] === null || d[k] === '') ? '-' : d[k];
+        body.appendChild(a); body.appendChild(b);
+      });
+      document.getElementById('modalLihat').hidden = false;
+      return;
+    }
+
+    var edit = ev.target.closest('[data-edit]');
+    if (edit) {
+      var f = document.getElementById(edit.dataset.form), data = JSON.parse(edit.dataset.edit);
+      f.action = edit.dataset.action;
+      if (f.elements['_id']) f.elements['_id'].value = edit.dataset.id;
+      f.querySelectorAll('.fm-err').forEach(function (n) { n.remove(); });
+      f.querySelectorAll('.invalid').forEach(function (n) { n.classList.remove('invalid'); });
+      Object.keys(data).forEach(function (k) {
+        if (f.elements[k]) f.elements[k].value = data[k] === null ? '' : data[k];
+      });
+      if (f.elements['password']) f.elements['password'].value = '';
+      f.closest('.js-modal').hidden = false;
+      return;
+    }
+
+    var del = ev.target.closest('[data-delete]');
+    if (del) {
+      document.getElementById('formHapus').action = del.dataset.delete;
+      document.getElementById('hapusTeks').textContent =
+        'Hapus ' + del.dataset.kind + ' "' + del.dataset.name + '"? Akun login-nya akan dinonaktifkan. ' +
+        'Data yang masih memiliki penempatan aktif tidak dapat dihapus.';
+      document.getElementById('modalHapus').hidden = false;
+    }
+  });
 })();
