@@ -31,5 +31,11 @@ Route::middleware(CheckRole::class.':admin')->prefix('admin/kelola-data')->name(
         Route::post('/siswa',[KelolaDataController::class,'storeSiswa'])->name('siswa.store');
         Route::post('/pembimbing',[KelolaDataController::class,'storeGuru'])->name('guru.store');
         Route::post('/mitra',[KelolaDataController::class,'storeMitra'])->name('mitra.store');
+        Route::put('/siswa/{siswa}',[KelolaDataController::class,'updateSiswa'])->name('siswa.update');
+        Route::delete('/siswa/{siswa}',[KelolaDataController::class,'destroySiswa'])->name('siswa.destroy');
+        Route::put('/pembimbing/{guru}',[KelolaDataController::class,'updateGuru'])->name('guru.update');
+        Route::delete('/pembimbing/{guru}',[KelolaDataController::class,'destroyGuru'])->name('guru.destroy');
+        Route::put('/mitra/{mitra}',[KelolaDataController::class,'updateMitra'])->name('mitra.update');
+        Route::delete('/mitra/{mitra}',[KelolaDataController::class,'destroyMitra'])->name('mitra.destroy');
     });
 
