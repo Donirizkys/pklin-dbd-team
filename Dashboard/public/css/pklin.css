@@ -258,3 +258,7 @@ a.pg:hover{background:var(--blue-l)}
     margin: 0 !important;
     line-height: 1.2;
 }
+
+/* ===== Dashboard mitra ===== */
+.mt-welcome h1{font-size:20px}
+.mt-welcome .welcome-mid{margin-left:auto;text-align:right}
