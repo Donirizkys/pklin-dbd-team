@@ -129,7 +129,25 @@ a.pg:hover{background:var(--blue-l)}
 .login-body{min-height:100vh;display:flex;flex-direction:column;background:#f8faff}
 .login-wrap{flex:1;display:grid;place-items:center;padding:32px 16px}
 .login-card{width:100%;max-width:446px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
-.login-logo{width:48px;height:48px;border-radius:14px;background:var(--blue);color:#fff;display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 6px 14px rgba(37,99,235,.3)}
+/* Memperbesar logo login */
+.login-logo {
+    width: 88px !important;
+    height: 88px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px !important;
+    flex-shrink: 0;
+}
+
+.login-logo img {
+    width: 100px !important;
+    height: 100px !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain;
+    display: block;
+}
 .login-card h1{text-align:center;font-size:24px;margin:0 0 22px;letter-spacing:-.01em}
 .login-card label:not(.check){display:block;font-size:12px;font-weight:600;color:#334155;letter-spacing:.03em;text-transform:uppercase;margin:0 0 8px}
 .input{width:100%;height:42px;border:1.5px solid #d7deec;border-radius:12px;background:#f8fafc;padding:0 14px;font:inherit;outline:none;margin-bottom:18px;transition:.15s}
@@ -195,3 +213,48 @@ a.pg:hover{background:var(--blue-l)}
 .ta-menu a:hover{background:var(--blue-l)}
 .ta-menu a.active{background:var(--blue-l);color:#1d4ed8;font-weight:500}
 .ta-empty{padding:10px 12px;font-size:12px;color:var(--muted)}
+
+/* ===== Dashboard pembimbing ===== */
+.pb-welcome{padding:22px 26px}
+.pb-welcome h1{margin:0 0 8px;font-size:24px;font-weight:700}
+.pb-welcome p{margin:2px 0;font-size:13px;color:#334155}
+.pb-welcome p b{font-weight:600;color:var(--ink)}
+.avatar{overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.tbl td b.mono{display:block}
+.tbl td .note{font-weight:500}
+
+/* Pop up detail presensi */
+.modal-lg{max-width:640px;max-height:90vh;overflow-y:auto}
+.pm-sec{padding:14px 0;border-top:1px solid #eef1f7}
+.pm-sec:first-child{border-top:0;padding-top:0}
+.pm-sec h4{margin:0 0 10px;font-size:12px;font-family:var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#334155}
+.pm-grid{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:13px}
+.pm-k{color:var(--muted)}
+.pm-v{font-weight:500}
+.pm-foto{margin:12px 0 0}
+.pm-foto figcaption{font-size:12px;color:var(--muted);margin-bottom:6px}
+.pm-foto img{width:100%;max-height:300px;object-fit:contain;background:#f1f5fd;border-radius:10px;display:block}
+.pm-empty{display:grid;place-items:center;height:110px;border:1.5px dashed #cbd5e1;border-radius:10px;color:#94a3b8;font-size:12px}
+.pm-note{margin:0;font-size:13px;color:#334155;line-height:1.5}
+
+/* Pengaturan logo dan nama pada sidebar dashboard */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 1px !important;
+}
+
+.brand-logo {
+    width: 72px !important;
+    height: 72px !important;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+    margin: 0 !important;
+}
+
+.brand span {
+    margin: 0 !important;
+    line-height: 1.2;
+}

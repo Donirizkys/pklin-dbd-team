@@ -21,7 +21,10 @@
 @section('body')
 <div class="app">
   <aside class="sidebar">
-    <div class="brand"><x-icon name="user" :size="28" /><span>Presensi<br>PKL</span></div>
+    <div class="brand">
+    <img src="{{ asset('images/Logo_PKLin.png') }}" alt="Logo Sekolah" class="brand-logo">
+    <span>Presensi<br>PKL</span>
+    </div>
     <div class="side-label">ADMINISTRASI</div>
     <nav class="side-nav">
       @foreach ($menu as [$key, $ico, $label, $route])
