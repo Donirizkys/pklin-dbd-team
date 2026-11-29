@@ -50,15 +50,39 @@
           @if (! is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
         @endforeach
       </form>
-      <div class="ta-chip"><x-icon name="graduation" :size="16" /><span>{{ \App\Models\Periode::where('status','aktif')->latest('id')->value('tahun_ajaran') ?? '-' }}</span></div>
+      @php $taLabel = fn ($p) => 'TA ' . $p->tahun_ajaran . ' - Semester ' . ucfirst($p->semester); @endphp
+      <div class="topbar-right">
+        <div class="ta-dropdown" id="taDropdown">
+          <button type="button" class="ta-chip" data-ta-toggle aria-haspopup="listbox" aria-expanded="false">
+            <x-icon name="graduation" :size="16" />
+            <span>{{ $periodeDipilih ? $taLabel($periodeDipilih) : 'Belum ada periode' }}</span>
+            <x-icon name="chevron-down" :size="14" />
+          </button>
+          <ul class="ta-menu" role="listbox" hidden>
+            @forelse ($periodeList as $p)
+              <li>
+                <a href="{{ request()->fullUrlWithQuery(['periode' => $p->id, 'page' => null]) }}"
+                   class="{{ $periodeDipilih && $p->id === $periodeDipilih->id ? 'active' : '' }}" role="option">
+                  <span>{{ $taLabel($p) }}</span>
+                  @if ($periodeDipilih && $p->id === $periodeDipilih->id)<x-icon name="check" :size="14" />@endif
+                </a>
+              </li>
+            @empty
+              <li class="ta-empty">Belum ada periode</li>
+            @endforelse
+          </ul>
+        </div>
+
+        <div class="clock-chip"><x-icon name="clock" :size="16" /><span>Hari ini, <b id="clock">--:--:--</b> WIB</span>
+          <button type="button" class="refresh" data-refresh aria-label="Muat ulang"><x-icon name="refresh" :size="15" /></button></div>
+      </div>
     </header>
 
     <main class="content">
       <section class="welcome-admin">
         <div class="welcome-row">
           <h1>Selamat Datang, {{ auth()->user()->name }}</h1>
-          <div class="clock-chip"><x-icon name="clock" :size="16" /><span>Hari ini, <b id="clock">--:--:--</b> WIB</span>
-            <button type="button" class="refresh" data-refresh aria-label="Muat ulang"><x-icon name="refresh" :size="15" /></button></div>
+          <p class="welcome-sub">Manajemen terpusat identitas siswa Praktik Kerja Lapangan (PKL), kuota guru pembimbing sekolah, data mitra DUDI, serta kontrol kredensial presensi mandiri.</p>
         </div>
         <div class="stats stats-4">
           <div class="card stat"><div class="stat-top"><span class="mono lbl">TOTAL SISWA</span><span class="ico-sm blue"><x-icon name="users" :size="15" /></span></div>
@@ -93,6 +117,17 @@
                 @foreach ($jurusanList as $j)<option value="{{ $j }}" @selected($j === $jur)>{{ $j }}</option>@endforeach
               </select>
             </form>
+          @else
+            <form method="GET" action="{{ route('admin.dashboard') }}" class="pill-select filter">
+              <x-icon name="filter" :size="14" />
+              @foreach (request()->except(['urut', 'page']) as $k => $v)
+                @if (! is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+              @endforeach
+              <select name="urut" onchange="this.form.submit()">
+                <option value="az" @selected($urut === 'az')>Filter: Urutkan Nama (A - Z)</option>
+                <option value="za" @selected($urut === 'za')>Filter: Urutkan Nama (Z - A)</option>
+              </select>
+            </form>
           @endif
         </div>
 
@@ -111,13 +146,12 @@
               @forelse ($rows as $x)
                 <tr>
                   @if ($tab === 'siswa')
-                    <td><div class="person"><span class="avatar"><x-icon name="user" :size="20" /></span><div><b>{{ $x->nama }}</b><small>NIS: {{ $x->nisn }}</small></div></div></td>
+                    <td><div class="person"><div><b>{{ $x->nama }}</b><small>NIS: {{ $x->nisn }}</small></div></div></td>
                     <td class="strong">{{ $x->kelas }}</td>
-                    <td class="strong left">{{ $x->nama_perusahaan ?? '-' }}</td>
+                    <td class="strong">{{ $x->nama_perusahaan ?? '-' }}</td>
                     <td>{{ $x->pembimbing ?? '-' }}</td>
                   @elseif ($tab === 'pembimbing')
-                    <td><div class="person"><span class="avatar"><x-icon name="user" :size="20" /></span><div><b>{{ $x->nama }}</b><small>NIP: {{ $x->nip }}</small></div></div></td>
-                    <td>{{ $x->email }}</td>
+                    <td><div class="person"><div><b>{{ $x->nama }}</b><small>NIP: {{ $x->nip }}</small></div></div></td>                    <td>{{ $x->email }}</td>
                     <td class="mono">{{ $x->telp }}</td>
                     <td class="strong">{{ $x->jml }} siswa</td>
                   @else

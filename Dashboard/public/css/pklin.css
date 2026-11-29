@@ -175,3 +175,23 @@ a.pg:hover{background:var(--blue-l)}
 .side-bottom form{margin:0}
 .linklike{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px 10px;border:0;background:transparent;font:inherit;font-size:14px;color:#1e293b;cursor:pointer;border-radius:8px;text-align:left}
 .linklike:hover{background:var(--blue-l)}
+
+/* ===== Revisi: jam di header + subjudul ===== */
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.topbar .clock-chip{padding:8px 14px;font-size:12px;border-radius:8px;white-space:nowrap;gap:8px}
+.welcome-row{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:26px}
+.welcome-sub{margin:0;max-width:820px;font-size:13px;line-height:1.55;color:#475569}
+
+/* Tanpa foto profil: teks nama/NIS rata tengah */
+.tbl.center .person{text-align:center}
+
+/* ===== Dropdown Tahun Ajaran ===== */
+.ta-dropdown{position:relative}
+.ta-chip{border:0;cursor:pointer;max-width:none;white-space:nowrap}
+.ta-chip:hover{background:#dbe8ff}
+.ta-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.14);max-height:228px;overflow-y:auto;z-index:20}
+.ta-menu[hidden]{display:none}
+.ta-menu a{display:flex;align-items:center;justify-content:space-between;gap:12px;height:36px;padding:0 12px;border-radius:6px;color:#1e293b;font-family:var(--mono);font-size:12px;white-space:nowrap}
+.ta-menu a:hover{background:var(--blue-l)}
+.ta-menu a.active{background:var(--blue-l);color:#1d4ed8;font-weight:500}
+.ta-empty{padding:10px 12px;font-size:12px;color:var(--muted)}

@@ -37,4 +37,20 @@
       btn.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
     });
   }
+
+    // Dropdown Tahun Ajaran
+  var ta = document.getElementById('taDropdown');
+  if (ta) {
+    var tbtn = ta.querySelector('[data-ta-toggle]'), menu = ta.querySelector('.ta-menu');
+    var closeMenu = function () { menu.hidden = true; tbtn.setAttribute('aria-expanded', 'false'); };
+    tbtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.hidden;
+      menu.hidden = !open;
+      tbtn.setAttribute('aria-expanded', String(open));
+      if (open) { var a = menu.querySelector('a.active'); if (a) menu.scrollTop = a.offsetTop - 6; }
+    });
+    document.addEventListener('click', function (e) { if (!ta.contains(e.target)) closeMenu(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  }
 })();
