@@ -59,10 +59,9 @@
           <option value="">Semua Jurusan</option>
           @foreach ($jurusanList as $j)<option value="{{ $j }}" @selected($j === $jur)>{{ $j }}</option>@endforeach
         </select>
-        <select name="penempatan" class="sel" onchange="this.form.submit()">
-          <option value="">Semua Status Penempatan</option>
-          <option value="sudah" @selected($penempatan === 'sudah')>Sudah Ditempatkan</option>
-          <option value="belum" @selected($penempatan === 'belum')>Belum Ditempatkan</option>
+        <select name="mitra" class="sel" onchange="this.form.submit()">
+          <option value="">Semua Mitra DUDI</option>
+          @foreach ($mitraList as $m)<option value="{{ $m->id }}" @selected((int) $mitraId === $m->id)>{{ $m->nama_instansi }}</option>@endforeach
         </select>
         <select name="guru" class="sel" onchange="this.form.submit()">
           <option value="">Semua Pembimbing Sekolah</option>

@@ -109,18 +109,7 @@
               </a>
             @endforeach
           </div>
-          @if ($tab === 'siswa')
-            <form method="GET" action="{{ route('admin.dashboard') }}" class="pill-select filter">
-              <x-icon name="filter" :size="14" />
-              @foreach (request()->except(['jurusan', 'page']) as $k => $v)
-                @if (! is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
-              @endforeach
-              <select name="jurusan" onchange="this.form.submit()">
-                <option value="">Filter: Semua Kelas</option>
-                @foreach ($jurusanList as $j)<option value="{{ $j }}" @selected($j === $jur)>{{ $j }}</option>@endforeach
-              </select>
-            </form>
-          @else
+          @if ($tab !== 'siswa')
             <form method="GET" action="{{ route('admin.dashboard') }}" class="pill-select filter">
               <x-icon name="filter" :size="14" />
               @foreach (request()->except(['urut', 'page']) as $k => $v)
@@ -133,6 +122,26 @@
             </form>
           @endif
         </div>
+                @if ($tab === 'siswa')
+          <form method="GET" action="{{ route('admin.dashboard') }}" class="filter-bar">
+            @foreach (request()->except(['jurusan', 'mitra', 'guru', 'page']) as $k => $v)
+              @if (! is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+            @endforeach
+            <span class="filter-label">Filter:</span>
+            <select name="jurusan" class="sel" onchange="this.form.submit()">
+              <option value="">Semua Kelas</option>
+              @foreach ($jurusanList as $j)<option value="{{ $j }}" @selected($j === $jur)>{{ $j }}</option>@endforeach
+            </select>
+            <select name="mitra" class="sel" onchange="this.form.submit()">
+              <option value="">Semua Mitra DUDI</option>
+              @foreach ($mitraList as $m)<option value="{{ $m->id }}" @selected((int) $mitraId === $m->id)>{{ $m->nama_instansi }}</option>@endforeach
+            </select>
+            <select name="guru" class="sel" onchange="this.form.submit()">
+              <option value="">Semua Pembimbing Sekolah</option>
+              @foreach ($guruList as $g)<option value="{{ $g->id }}" @selected((int) $guruId === $g->id)>{{ $g->nama }}</option>@endforeach
+            </select>
+          </form>
+        @endif
 
         <div class="table-wrap">
           <table class="tbl center">
@@ -142,7 +151,7 @@
               @elseif ($tab === 'pembimbing')
                 <tr><th>Nama &amp; NIP</th><th>Email</th><th>No. Telp</th><th>Siswa Bimbingan</th></tr>
               @else
-                <tr><th>Nama Perusahaan</th><th>Alamat</th><th>No. Telp</th><th>Siswa Magang</th></tr>
+                <tr><th>Nama Perusahaan</th><th>Nama Pembimbing</th><th>Alamat</th><th>No. Telp</th><th>Siswa Magang</th></tr>
               @endif
             </thead>
             <tbody>
@@ -159,6 +168,7 @@
                     <td class="strong">{{ $x->jml }} siswa</td>
                   @else
                     <td class="strong">{{ $x->nama_perusahaan }}</td>
+                    <td class="strong">{{ $x->nama_pembimbing ?? '-' }}</td>
                     <td>{{ $x->alamat }}</td>
                     <td class="mono">{{ $x->telp }}</td>
                     <td class="strong">{{ $x->jml }} siswa</td>
