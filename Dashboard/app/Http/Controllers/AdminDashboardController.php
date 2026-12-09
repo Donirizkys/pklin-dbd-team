@@ -4,7 +4,7 @@ use App\Models\{Siswa,Guru,Mitra,Presensi,Periode};
 use Illuminate\Http\Request;
 class AdminDashboardController extends Controller {
     public function __invoke(Request $request) {
-        $input = $request->validate(['q'=>'nullable|string|max:100','jurusan'=>'nullable|string|max:100','tab'=>'nullable|in:siswa,pembimbing,dudi','per'=>'nullable|in:5,10,25,50','urut'=>'nullable|in:az,za','periode'=>'nullable|integer']);
+        $input = $request->validate(['q'=>'nullable|string|max:100','jurusan'=>'nullable|string|max:100','tab'=>'nullable|in:siswa,pembimbing,dudi','per'=>'nullable|in:5,10,25,50','urut'=>'nullable|in:az,za','periode'=>'nullable|integer', 'mitra'=>'nullable|integer','guru'=>'nullable|integer']);
         $q=$input['q']??''; $jur=$input['jurusan']??''; $tab=$input['tab']??'siswa'; $per=(int)($input['per']??10); $urut=$input['urut']??'az'; $dir=$urut==='za'?'desc':'asc'; $mitraId=(int) ($input['mitra']??0); $guruId=(int) ($input['guru']??0);
         $periodeList=Periode::orderByDesc('tanggal_mulai')->orderByDesc('id')->get(['id','tahun_ajaran','semester','status']);
         $periodeAktif=$periodeList->firstWhere('status','aktif')??$periodeList->first();
