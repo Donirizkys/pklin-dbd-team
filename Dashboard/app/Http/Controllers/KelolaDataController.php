@@ -38,6 +38,7 @@ class KelolaDataController extends Controller
             'jurusan' => 'nullable|string|max:50',
             'penempatan' => 'nullable|in:sudah,belum',
             'guru' => 'nullable|integer',
+            'mitra' => 'nullable|integer',
             'urut' => 'nullable|in:az,za',
         ]);
         $tab = $input['tab'] ?? 'siswa';
@@ -46,6 +47,7 @@ class KelolaDataController extends Controller
         $jur = $input['jurusan'] ?? '';
         $penempatan = $input['penempatan'] ?? '';
         $guruId = $input['guru'] ?? null;
+        $mitraId = $input['mitra'] ?? null;
         $dir = ($input['urut'] ?? 'az') === 'za' ? 'desc' : 'asc';
 
         // Tahun ajaran (periode)
@@ -62,6 +64,7 @@ class KelolaDataController extends Controller
                 ->when($penempatan === 'sudah', fn ($x) => $x->whereHas('penempatan', $aktif))
                 ->when($penempatan === 'belum', fn ($x) => $x->whereDoesntHave('penempatan', $aktif))
                 ->when($guruId, fn ($x) => $x->whereHas('penempatan', fn ($y) => $aktif($y)->where('id_guru', $guruId)))
+                ->when($mitraId, fn ($x) => $x->whereHas('penempatan', fn ($y) => $aktif($y)->where('id_mitra', $mitraId)))
                 ->orderBy('nama')
                 ->paginate($per)->withQueryString()
                 ->through(function ($s) {
@@ -119,12 +122,13 @@ class KelolaDataController extends Controller
             ->map(fn ($k) => preg_match('/^(?:X|XI|XII)\s+(.+?)(?:\s+\d+)?$/i', trim($k), $m) ? strtoupper($m[1]) : null)
             ->filter()->unique()->sort()->values();
         $guruList = Guru::orderBy('nama')->get(['id', 'nama']);
+        $mitraList = Mitra::orderBy('nama_instansi')->get(['id', 'nama_instansi']);
         $counts = ['siswa' => Siswa::count(), 'pembimbing' => Guru::count(), 'mitra' => Mitra::count()];
         $urut = $dir === 'desc' ? 'za' : 'az';
 
         return view('admin.kelola-data', compact(
-            'tab', 'q', 'rows', 'counts', 'jur', 'penempatan', 'guruId', 'urut',
-            'jurusanList', 'guruList', 'periodeList', 'periodeDipilih'
+            'tab', 'q', 'rows', 'counts', 'jur', 'penempatan', 'guruId','mitraId', 'urut',
+            'jurusanList', 'guruList', 'mitraList', 'periodeList', 'periodeDipilih'
         ));
     }
 
