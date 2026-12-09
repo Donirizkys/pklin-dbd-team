@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\GuruDashboardController;
 use App\Http\Controllers\MitraDashboardController;
 use App\Http\Controllers\KelolaDataController;
+use App\Http\Controllers\PenempatanController;
 use App\Http\Middleware\CheckRole;
 
 Route::get('/', fn()=>redirect()->route('dashboard'));
@@ -38,4 +39,12 @@ Route::middleware(CheckRole::class.':admin')->prefix('admin/kelola-data')->name(
         Route::put('/mitra/{mitra}',[KelolaDataController::class,'updateMitra'])->name('mitra.update');
         Route::delete('/mitra/{mitra}',[KelolaDataController::class,'destroyMitra'])->name('mitra.destroy');
     });
+
+Route::middleware(['auth', CheckRole::class.':admin'])->prefix('admin/penempatan')->name('admin.penempatan.')->group(function(){
+    Route::get('/',[PenempatanController::class,'index'])->name('index');
+    Route::post('/',[PenempatanController::class,'store'])->name('store');
+    Route::post('/massal',[PenempatanController::class,'bulk'])->name('bulk');
+    Route::put('/{penempatan}',[PenempatanController::class,'update'])->name('update');
+    Route::delete('/{penempatan}',[PenempatanController::class,'destroy'])->name('destroy');
+});
 
