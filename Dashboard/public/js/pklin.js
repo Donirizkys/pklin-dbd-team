@@ -195,4 +195,67 @@
       document.getElementById('modalHapus').hidden = false;
     }
   });
+    // Pop up detail rekap (Laporan & Rekap)
+  var rk = document.getElementById('rekapModal');
+  if (rk) {
+    var rkBody = document.getElementById('rkBody');
+    var h = function (tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    var kv = function (k, v) {
+      var f = document.createDocumentFragment();
+      f.appendChild(h('span', 'pm-k', k));
+      f.appendChild(h('span', 'pm-v', (v == null || v === '') ? '-' : v));
+      return f;
+    };
+    var bagian = function (judul, pasangan) {
+      var s = h('section', 'pm-sec');
+      if (judul) s.appendChild(h('h4', null, judul));
+      var g = h('div', 'pm-grid');
+      pasangan.forEach(function (x) { g.appendChild(kv(x[0], x[1])); });
+      s.appendChild(g);
+      return s;
+    };
+    var render = function (d) {
+      rkBody.textContent = '';
+      rkBody.appendChild(bagian(null, [
+        ['Nama', d.nama], ['NIS', d.nis], ['Kelas', d.kelas], ['Mitra DUDI', d.mitra],
+        ['Pembimbing DUDI', d.dudi], ['Pembimbing Sekolah', d.guru], ['Periode', d.bulan]
+      ]));
+      var rekap = [
+        ['Hadir', d.hadir + ' hari'], ['Terlambat', d.terlambat + ' kali'], ['Izin / Sakit', d.izin + ' hari'],
+        ['Alpha', d.alpha + ' hari'], ['Hari Efektif', d.efektif + ' hari'], ['Kehadiran', d.persen]
+      ];
+      if (d.alpha_tgl && d.alpha_tgl.length) rekap.push(['Tanggal Alpha', d.alpha_tgl.join(', ')]);
+      rkBody.appendChild(bagian('Rekap Bulan Ini', rekap));
+
+      var sec = h('section', 'pm-sec');
+      sec.appendChild(h('h4', null, 'Rincian Harian'));
+      if (!d.harian || !d.harian.length) {
+        sec.appendChild(h('p', 'pm-note', 'Belum ada data presensi pada bulan ini.'));
+      } else {
+        var t = h('table', 'rk-detail'), hd = h('tr');
+        ['Tanggal', 'Masuk', 'Pulang', 'Status', 'Radius'].forEach(function (c) { hd.appendChild(h('th', null, c)); });
+        t.appendChild(hd);
+        d.harian.forEach(function (x) {
+          var tr = h('tr');
+          [x.tgl, x.masuk ? x.masuk + ' WIB' : '-', x.pulang ? x.pulang + ' WIB' : '-', x.status, x.jarak != null ? x.jarak + ' m' : '-']
+            .forEach(function (c) { tr.appendChild(h('td', null, c)); });
+          t.appendChild(tr);
+        });
+        sec.appendChild(t);
+      }
+      rkBody.appendChild(sec);
+    };
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-rekap]');
+      if (btn) { render(JSON.parse(btn.dataset.rekap)); rk.hidden = false; return; }
+      if (ev.target === rk || ev.target.closest('#rekapModal [data-close]')) rk.hidden = true;
+    });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') rk.hidden = true; });
+  }
+
 })();
