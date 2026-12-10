@@ -9,7 +9,7 @@
         ['dashboard', 'dashboard', 'Dashboard', 'admin.dashboard'],
         ['kelola', 'user-plus', 'Kelola Data', 'admin.kelola.index'],
         ['penempatan', 'building', 'Penempatan PKL', 'admin.penempatan.index'],
-        ['monitoring', 'pin', 'Monitoring Presensi Global', null],
+        ['monitoring', 'pin', 'Monitoring Presensi Global', 'admin.monitoring.index'],
         ['laporan', 'chart', 'Laporan & Rekap', null],
         ['koordinasi', 'handshake', 'Koordinasi Mitra Industri', null],
         ['penilaian', 'star', 'Penilaian Siswa PKL', null],
