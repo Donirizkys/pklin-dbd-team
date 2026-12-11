@@ -20,7 +20,7 @@ class MonitoringPresensiController extends Controller
 
     public function index(Request $request)
     {
-        $input = $requst->validate([
+        $input = $request->validate([
             'q' => 'nullable|string|max:100',
             'tanggal' => 'nullable|date_format:Y-m-d',
             'kelas' => 'nullable|string|max:100',
@@ -49,7 +49,7 @@ class MonitoringPresensiController extends Controller
         $periodeDipilih = $periodeList->firstWhere('id', (int)($input['periode'] ?? 0)) ?? $periodeAktif;
         $pid = $periodeDipilih?->id;
 
-        $dasar = fn (): Builder => $this->dasar($pid, $tgl, $q, $kelas, $mitraId. $guruId);
+        $dasar = fn (): Builder => $this->dasar($pid, $tgl, $q, $kelas, $mitraId, $guruId);
 
         $total = $dasar()->count();
         $stats = [
@@ -57,11 +57,11 @@ class MonitoringPresensiController extends Controller
             'tepat' => $this->terapkanStatus($dasar(), 'hadir', $tgl)->count(),
             'telat' => $this->terapkanStatus($dasar(), 'terlambat', $tgl)->count(),
             'izin' => $this->terapkanStatus($dasar(), 'izin', $tgl)->count(),
-            'belum' => $this->terapkanStatus($dasar(), 'belum', tgl)->count(),
+            'belum' => $this->terapkanStatus($dasar(), 'belum', $tgl)->count(),
         ];
 
         $rows = $this->terapkanStatus($dasar(), $status, $tgl)->with([
-            'siswa', 'guru' 'mitra.aturan', 'presensi' => fn($x) => $x->whereDate('tanggal', $tgl),
+            'siswa', 'guru', 'mitra.aturan', 'presensi' => fn($x) => $x->whereDate('tanggal', $tgl),
         ])->orderBy(Siswa::select('nama')->whereColumn('siswa.id','penempatan.id_siswa'))->orderBy('penempatan.id')->paginate($per)->withQueryString()->through(fn (Penempatan $p) => $this->baris($p, $tgl));
 
         $kelasList = Siswa::whereNotNull('kelas')->distinct()->orderBy('kelas')->pluck('kelas');
@@ -87,7 +87,7 @@ class MonitoringPresensiController extends Controller
                     ->whereHas('siswa', fn ($z) => $z->where(fn ($w) => $w
                         ->whereRaw('LOWER(nama) LIKE ?', [$like])
                         ->orWhereRaw('LOWER(nis) LIKE ?', [$like])
-                        ->orWhereRaw('LOWER(kelas) LIKE ?' [$like])))
+                        ->orWhereRaw('LOWER(kelas) LIKE ?', [$like])))
                     ->orWhereRaw('mitra', fn ($z) => $z->whereRaw('LOWER(nama_instansi) LIKE ?', [$like]))
                         ->orWhereHas('guru', fn($z) => $z->whereRaw('LOWER(nama) LIKE ?', [$like])));
             });
@@ -132,12 +132,12 @@ class MonitoringPresensiController extends Controller
             $jamPulang = substr((string) ($aturan->jam_pulang ?? self::JAM_PULANG_DEFAULT), 0, 5);
             $radius = (int) ($aturan->radius_gps ?? self::RADIUS_DEFAULT);
 
-            $wm = $pr?->waktu_masuk?-> substr($pr->waktu_masuk, 0, 5) : null;
-            $wp = $pr?->waktu_pulang?-> substr($pr->waktu_pulang, 0, 5) : null;
+            $wm = $pr?->waktu_masuk? substr($pr->waktu_masuk, 0, 5) : null;
+            $wp = $pr?->waktu_pulang? substr($pr->waktu_pulang, 0, 5) : null;
             $jm = $pr?->jarak_masuk_meter;
 
             $statusDb = in_array($pr?->status_kehadiran, ['hadir', 'izin', 'sakit'], true) ? $pr->status_kehadiran : 'belum';
-            $tepat = $wm ? $wm <= $jamMasuk : null;
+            $tepat = $wm ? $wm <= $jamMasuk : null; 
             $st = $statusDb === 'hadir' && $tepat === false ? 'terlambat' : $statusDb;
 
             $label = [
