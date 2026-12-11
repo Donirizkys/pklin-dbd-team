@@ -6,6 +6,8 @@ use App\Http\Controllers\GuruDashboardController;
 use App\Http\Controllers\MitraDashboardController;
 use App\Http\Controllers\KelolaDataController;
 use App\Http\Controllers\PenempatanController;
+use App\Http\Controllers\MonitoringPresensiController;
+use App\Http\Controllers\LaporanRekapController;
 use App\Http\Middleware\CheckRole;
 
 Route::get('/', fn()=>redirect()->route('dashboard'));
@@ -48,3 +50,10 @@ Route::middleware(['auth', CheckRole::class.':admin'])->prefix('admin/penempatan
     Route::delete('/{penempatan}',[PenempatanController::class,'destroy'])->name('destroy');
 });
 
+Route::middleware(['auth', CheckRole::class.':admin'])->get('/admin/monitoring-presensi', [MonitoringPresensiController::class, 'index'])->name('admin.monitoring.index');
+
+Route::middleware(['auth', CheckRole::class.':admin'])->prefix('admin/laporan-rekap')->name('admin.laporan.')->group(function(){
+    Route::get('/',[LaporanRekapController::class,'index'])->name('index');
+    Route::get('/excel',[LaporanRekapController::class,'excel'])->name('excel');
+    Route::get('/cetak',[LaporanRekapController::class,'cetak'])->name('cetak');
+});
