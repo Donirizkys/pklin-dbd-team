@@ -6,9 +6,9 @@
         ['dashboard', 'dashboard', 'Dashboard', 'admin.dashboard'],
         ['kelola', 'edit', 'Kelola Data', 'admin.kelola.index'],
         ['penempatan', 'building', 'Penempatan PKL', 'admin.penempatan.index'],
-        ['monitoring', 'pin', 'Monitoring Presensi Global', null],
-        ['laporan', 'chart', 'Laporan & Rekap', null],
-        ['koordinasi', 'handshake', 'Koordinasi Mitra Industri', null],
+        ['monitoring', 'pin', 'Monitoring Presensi Global', 'admin.monitoring.index'],
+        ['laporan', 'chart', 'Laporan & Rekap', 'admin.laporan.index'],
+        ['jadwal', 'tag', 'Kelola Jadwal PKL', null],
         ['penilaian', 'star', 'Penilaian Siswa PKL', null],
     ];
     $tabs = [
