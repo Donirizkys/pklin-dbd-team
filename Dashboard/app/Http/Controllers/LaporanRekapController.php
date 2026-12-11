@@ -349,7 +349,23 @@ class LaporanRekapController extends Controller
         $head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
         $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 
-        $path = tempnam(sys_get_temp_dir(), 'rekap');
+        $tempDir = storage_path('app/temp');
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0755, true);
+            }
+            if (!is_writable($tempDir)) {
+                throw new \RuntimeException(
+                    'Folder temporary tidak memiliki izin tulis.'
+                );
+            }
+            $path = tempnam($tempDir, 'rekap_');
+
+            if ($path === false) {
+                throw new \RuntimeException(
+                    'Gagal membuat file temporary.'
+                );
+            }
+
         $zip = new \ZipArchive();
         $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
 
