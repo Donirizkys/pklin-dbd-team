@@ -149,9 +149,9 @@
               @if ($tab === 'siswa')
                 <tr><th>NIS &amp; Siswa</th><th>Kelas / Jurusan</th><th>Lokasi Mitra PKL</th><th>Pembimbing Sekolah</th></tr>
               @elseif ($tab === 'pembimbing')
-                <tr><th>Nama &amp; NIP</th><th>Email</th><th>No. Telp</th><th>Siswa Bimbingan</th></tr>
+                <tr><th>Nama &amp; NIP</th><th>Email</th><th>No. Telp</th><th>Mitra PKL</th><th>Siswa Bimbingan</th></tr>
               @else
-                <tr><th>Nama Perusahaan</th><th>Nama Dudi</th><th>Alamat</th><th>No. Telp</th><th>Siswa Magang</th></tr>
+                <tr><th>Nama Perusahaan</th><th>Nama Pembimbing</th><th>Alamat</th><th>No. Telp</th><th>Siswa Magang</th></tr>
               @endif
             </thead>
             <tbody>
@@ -160,22 +160,30 @@
                   @if ($tab === 'siswa')
                     <td><div class="person"><div><b>{{ $x->nama }}</b><small>NIS: {{ $x->nisn }}</small></div></div></td>
                     <td class="strong">{{ $x->kelas }}</td>
-                    <td class="strong">{{ $x->nama_perusahaan ?? '-' }}</td>
+                    <td>
+                      <b>{{ $x->nama_perusahaan ?? '-' }}</b>
+                      @if ($x->nama_dudi)<span class="cell-sub">Dudi: {{ $x->nama_dudi }}</span>@endif
+                    </td>
                     <td>{{ $x->pembimbing ?? '-' }}</td>
                   @elseif ($tab === 'pembimbing')
-                    <td><div class="person"><div><b>{{ $x->nama }}</b><small>NIP: {{ $x->nip }}</small></div></div></td>                    <td>{{ $x->email }}</td>
+                    <td><div class="person"><div><b>{{ $x->nama }}</b><small>NIP: {{ $x->nip }}</small></div></div></td>
+                    <td>{{ $x->email }}</td>
                     <td class="mono">{{ $x->telp }}</td>
+                    <td class="strong">{{ $x->mitra_jml }} mitra</td>
                     <td class="strong">{{ $x->jml }} siswa</td>
                   @else
-                    <td class="strong">{{ $x->nama_perusahaan }}</td>
-                    <td class="strong">{{ $x->nama_pembimbing ?? '-' }}</td>
+                    <td>
+                      <b>{{ $x->nama_perusahaan }}</b>
+                      <span class="cell-sub">Dudi: {{ $x->nama_pembimbing ?? '-' }}</span>
+                    </td>
+                    <td>{{ $x->pembimbing_sekolah }}</td>
                     <td>{{ $x->alamat }}</td>
                     <td class="mono">{{ $x->telp }}</td>
                     <td class="strong">{{ $x->jml }} siswa</td>
                   @endif
                 </tr>
               @empty
-                <tr><td colspan="4" class="empty">Data tidak ditemukan.</td></tr>
+                <tr><td colspan="5" class="empty">Data tidak ditemukan.</td></tr>
               @endforelse
             </tbody>
           </table>
