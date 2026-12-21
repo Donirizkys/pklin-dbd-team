@@ -126,6 +126,24 @@
         c.appendChild(mk('p', 'pm-note', d.catatan));
         pmBody.appendChild(c);
       }
+
+      // Kegiatan siswa (dari tabel kegiatan). Selalu tampil, apa pun status presensinya.
+      var kg = mk('section', 'pm-sec');
+      kg.appendChild(mk('h4', 'pm-judul-kegiatan', 'Kegiatan'));
+      var daftar = Array.isArray(d.kegiatan) ? d.kegiatan : [];
+      if (!daftar.length) {
+        kg.appendChild(mk('p', 'pm-note pm-kosong', 'Belum ada kegiatan yang diinput siswa.'));
+      } else {
+        var ul = mk('ul', 'pm-kegiatan');
+        daftar.forEach(function (k) {
+          var li = mk('li');
+          if (k.jam) li.appendChild(mk('span', 'pm-jam', k.jam + ' WIB'));
+          li.appendChild(mk('span', 'pm-isi', k.isi));
+          ul.appendChild(li);
+        });
+        kg.appendChild(ul);
+      }
+      pmBody.appendChild(kg);
     };
     document.addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-detail]');
