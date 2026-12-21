@@ -113,16 +113,17 @@
       <section class="card panel">
         <div class="panel-head">
           <h2>Presensi Harian Siswa Bimbingan</h2>
-          <form method="GET" action="{{ route('mitra.dashboard') }}" class="pill-select filter">
-            <x-icon name="filter" :size="14" />
-            @foreach (request()->except(['status', 'page']) as $k => $v)
-              @if (! is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
-            @endforeach
-            <select name="status" onchange="this.form.submit()">
-              @foreach ($opsiStatus as $k => $v)<option value="{{ $k }}" @selected($k === $status)>Filter: {{ $v }}</option>@endforeach
-            </select>
-          </form>
         </div>
+
+        <form method="GET" action="{{ route('mitra.dashboard') }}" class="filter-bar">
+          @foreach (request()->except(['status', 'page']) as $k => $v)
+            @if (! is_array($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+          @endforeach
+          <span class="filter-label">Filter:</span>
+          <select name="status" class="sel" onchange="this.form.submit()">
+            @foreach ($opsiStatus as $k => $v)<option value="{{ $k }}" @selected($k === $status)>Filter: {{ $v }}</option>@endforeach
+          </select>
+        </form>
 
         <div class="table-wrap">
           <table class="tbl mon-table">
