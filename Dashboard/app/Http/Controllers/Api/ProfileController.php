@@ -12,7 +12,7 @@ class ProfileController extends Controller
     public function updateFoto(Request $request): JsonResponse
     {
         $request->validate([
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
         $siswa = $request->user()->siswa;
