@@ -1,13 +1,15 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Api\PresensiController;
+use App\Http\Controllers\Api\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
-Route::middleware('auth:sanctum')->group(function(){
+Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::post('/profile/foto', [ProfileController::class, 'updateFoto']);
+    Route::post('/presensi', [PresensiController::class, 'store'])->middleware('throttle:20,1');
 });
-
