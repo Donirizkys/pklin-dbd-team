@@ -75,7 +75,6 @@ class AuthController extends Controller
                 'nis' => $siswa->nis,
                 'nama' => $siswa->nama,
                 'kelas' => $siswa->kelas,
-                // Butuh `php artisan storage:link`
                 'foto_url' => $siswa->foto_profile
                     ? asset('storage/'.$siswa->foto_profile)
                     : null,
