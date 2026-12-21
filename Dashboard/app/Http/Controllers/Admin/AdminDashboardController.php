@@ -19,24 +19,11 @@ class AdminDashboardController extends Controller {
         $guruList=Guru::distinct()->orderBy('nama')->get(['id', 'nama']);
         if($tab==='siswa') {
             $query=Siswa::with(['penempatan'=>fn($x)=>$x->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))->latest('id'),'penempatan.guru','penempatan.mitra'])->when($jur,fn($x)=>$x->where('kelas',$jur))->when($mitraId||$guruId,fn($x)=>$x->whereHas('penempatan', fn($y)=>$y->where('status','aktif')->when($pid,fn($z)=>$z->where('id_periode',$pid))->when($mitraId,fn($z)=>$z->where('id_mitra',$mitraId))->when($guruId,fn($z)=>$z->where('id_guru',$guruId))))->when($q,fn($x)=>$x->where(fn($y)=>$y->where('nama','like','%'.$q.'%')->orWhere('nis','like','%'.$q.'%')->orWhereHas('penempatan.guru',fn($z)=>$z->where('nama','like','%'.$q.'%'))->orWhereHas('penempatan.mitra',fn($z)=>$z->where('nama_instansi','like','%'.$q.'%'))));
-            $rows=$query->orderBy('id')->paginate($per)->withQueryString()->through(function($x){$p=$x->penempatan->first(); $x->nisn=$x->nis; $x->nama_perusahaan=$p?->mitra?->nama_instansi; $x->nama_dudi=$p?->mitra?->nama_pembimbing; $x->pembimbing=$p?->guru?->nama; return $x;});
+            $rows=$query->orderBy('id')->paginate($per)->withQueryString()->through(function($x){$p=$x->penempatan->first(); $x->nisn=$x->nis; $x->nama_perusahaan=$p?->mitra?->nama_instansi; $x->pembimbing=$p?->guru?->nama; return $x;});
         } elseif($tab==='pembimbing') {
-            $rows=Guru::withCount(['penempatan as jml'=>fn($x)=>$x->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))])
-                ->with(['penempatan'=>fn($x)=>$x->select('id','id_guru','id_mitra')->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))])
-                ->when($q,fn($x)=>$x->where(fn($y)=>$y->where('nama','like','%'.$q.'%')->orWhere('nip','like','%'.$q.'%')))
-                ->orderBy('nama',$dir)->paginate($per)->withQueryString()
-                ->through(function($x){$x->telp=$x->no_telp; $x->mitra_jml=$x->penempatan->pluck('id_mitra')->unique()->count(); return $x;});
+            $rows=Guru::withCount(['penempatan as jml'=>fn($x)=>$x->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))])->when($q,fn($x)=>$x->where(fn($y)=>$y->where('nama','like','%'.$q.'%')->orWhere('nip','like','%'.$q.'%')))->orderBy('nama',$dir)->paginate($per)->withQueryString()->through(function($x){$x->telp=$x->no_telp;return $x;});
         } else {
-            $rows=Mitra::withCount(['penempatan as jml'=>fn($x)=>$x->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))])
-                ->with(['penempatan'=>fn($x)=>$x->select('id','id_mitra','id_guru')->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))->with('guru:id,nama')])
-                ->when($q,fn($x)=>$x->where('nama_instansi','like','%'.$q.'%'))
-                ->orderBy('nama_instansi',$dir)->paginate($per)->withQueryString()
-                ->through(function($x){
-                    $x->nama_perusahaan=$x->nama_instansi; $x->telp=$x->no_telp;
-                    $guru=$x->penempatan->map(fn($p)=>$p->guru?->nama)->filter()->unique()->values();
-                    $x->pembimbing_sekolah=$guru->isEmpty()?'-':($guru->count()>2?$guru->take(2)->implode(', ').' +'.($guru->count()-2):$guru->implode(', '));
-                    return $x;
-                });
+            $rows=Mitra::withCount(['penempatan as jml'=>fn($x)=>$x->where('status','aktif')->when($pid,fn($y)=>$y->where('id_periode',$pid))])->when($q,fn($x)=>$x->where('nama_instansi','like','%'.$q.'%'))->orderBy('nama_instansi',$dir)->paginate($per)->withQueryString()->through(function($x){$x->nama_perusahaan=$x->nama_instansi;$x->telp=$x->no_telp;return $x;});
         }
         return view('admin.dashboard',compact('stats','q','tab','jur','urut','jurusanList', 'mitraList', 'guruList','mitraId', 'guruId', 'rows','periodeList','periodeDipilih'));
     }

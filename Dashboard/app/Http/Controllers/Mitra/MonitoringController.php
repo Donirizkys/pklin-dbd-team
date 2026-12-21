@@ -53,6 +53,7 @@ class MonitoringController extends Controller
             ->with([
                 'siswa', 'mitra',
                 'presensi' => fn ($x) => $x->where('tanggal', $tgl),
+                'kegiatan' => fn ($x) => $x->where('tanggal', $tgl)->orderBy('jam_kegiatan')->orderBy('id'),
             ])
             ->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
             ->orderBy('penempatan.id')
@@ -257,8 +258,24 @@ class MonitoringController extends Controller
                 ],
                 'bukti'   => $this->foto($pr?->foto_bukti),
                 'catatan' => $pr?->catatan,
+                'kegiatan' => $this->kegiatan($p),
             ],
         ];
+    }
+
+    /**
+     * Daftar kegiatan siswa pada tanggal yang dipilih (tabel kegiatan).
+     * Relasi sudah difilter per tanggal lewat eager load di index().
+     */
+    private function kegiatan(Penempatan $p): array
+    {
+        return $p->kegiatan
+            ->map(fn ($k) => [
+                'jam' => $k->jam_kegiatan ? substr((string) $k->jam_kegiatan, 0, 5) : null,
+                'isi' => $k->isi_kegiatan,
+            ])
+            ->values()
+            ->all();
     }
 
     private function foto(?string $path): ?string
