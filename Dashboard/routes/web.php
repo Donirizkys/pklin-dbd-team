@@ -126,12 +126,14 @@ Route::middleware(['auth', CheckRole::class.':mitra'])->prefix('mitra/penilaian'
 
 Route::get('/check-db', function () {
     return [
-        'default' => config('database.default'),
-        'driver' => DB::connection()->getDriverName(),
         'database' => DB::connection()->getDatabaseName(),
-        'host' => config(
-            'database.connections.' .
-            config('database.default') . '.host'
-        ),
+        'host' => DB::connection()->getConfig('host'),
+        'port' => DB::connection()->getConfig('port'),
+        'tables' => DB::select("
+            SELECT tablename
+            FROM pg_catalog.pg_tables
+            WHERE schemaname = 'public'
+        "),
+        'migrations' => DB::table('migrations')->count(),
     ];
-}); 
+});
