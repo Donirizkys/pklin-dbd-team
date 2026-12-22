@@ -5,14 +5,13 @@ namespace App\Services;
 use App\Models\Aturan;
 use App\Models\HariLibur;
 use App\Models\Penempatan;
+use App\Support\StatusHarian;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 class RekapSiswaService
 {
     public const TZ = 'Asia/Jakarta';
-
-    private const JAM_MASUK_DEFAULT = '08:00';
 
     public static function kosong(): array
     {
@@ -35,12 +34,9 @@ class RekapSiswaService
     }
 
     /** Aturan untuk hari tsb; cadangan: aturan pertama yang punya jam masuk. */
-    public function aturanHari(Penempatan $p, int $hari): ?Aturan
+        public function aturanHari(Penempatan $p, int $hari): ?Aturan
     {
-        $semua = $p->mitra?->aturan ?? collect();
-
-        return $semua->firstWhere('hari', $hari)
-            ?? $semua->first(fn ($a) => $a->jam_masuk !== null);
+        return StatusHarian::aturan($p->mitra?->aturan ?? collect(), $hari);
     }
 
     /** Rekap seluruh masa PKL sampai hari ini. */
@@ -83,7 +79,7 @@ class RekapSiswaService
 
             if ($status === 'hadir') {
                 $hasil['hadir']++; // sudah termasuk yang terlambat
-                if ($this->terlambat($pr->waktu_masuk, $this->aturanHari($p, $hari))) {
+                if (StatusHarian::terlambat($pr->waktu_masuk, $this->aturanHari($p, $hari))) {
                     $hasil['terlambat']++;
                 }
             } elseif ($status === 'izin') { // izin & sakit
@@ -98,21 +94,6 @@ class RekapSiswaService
         }
 
         return $hasil;
-    }
-
-    /** Terlambat = masuk lewat dari jam masuk + toleransi (batas_menit), per menit. */
-    private function terlambat(?string $waktuMasuk, ?Aturan $aturan): bool
-    {
-        if (! $waktuMasuk) {
-            return false;
-        }
-
-        $jam = substr((string) ($aturan?->jam_masuk ?? self::JAM_MASUK_DEFAULT), 0, 5);
-        $batas = Carbon::createFromFormat('H:i', $jam)
-            ->addMinutes((int) ($aturan?->batas_menit ?? 0))
-            ->format('H:i');
-
-        return substr($waktuMasuk, 0, 5) > $batas;
     }
 
     /** Aturan hari ini bila hari masuk; jika tidak, hari masuk berikutnya (maks. 7 hari). */

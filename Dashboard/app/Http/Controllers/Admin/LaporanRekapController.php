@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Guru, HariLibur, Mitra, Penempatan, Periode, Siswa};
+use App\Support\StatusHarian;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -12,8 +13,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class LaporanRekapController extends Controller
 {
     private const TZ = 'Asia/Jakarta';
-    private const JAM_MASUK_DEFAULT = '08:00';
-
 
     public function index(Request $request)
     {
@@ -223,9 +222,6 @@ class LaporanRekapController extends Controller
      */
     private function hitung(Penempatan $p, string $awal, string $akhir, string $hariIni, array $libur): object
     {
-        $aturan = $p->mitra?->aturan->first();
-        $jamMasuk = substr((string) ($aturan->jam_masuk ?? self::JAM_MASUK_DEFAULT), 0, 5);
-
         // Rentang yang dihitung: irisan bulan, masa PKL, dan batas hari ini (string Y-m-d)
         $mulai = max($awal, $p->tanggal_mulai?->format('Y-m-d') ?? $awal);
         $selesai = min($akhir, $p->tanggal_selesai?->format('Y-m-d') ?? $akhir, $hariIni);
@@ -246,7 +242,7 @@ class LaporanRekapController extends Controller
 
             if ($st === 'hadir') {
                 $hadir++;
-                $telat = $wm !== null && $wm > $jamMasuk;
+                $telat = StatusHarian::terlambat($wm, StatusHarian::aturan($p->mitra?->aturan ?? collect(), $d->dayOfWeekIso));
                 $terlambat += $telat ? 1 : 0;
                 $efektif += $kerja ? 1 : 0;
                 $kode = $telat ? 'terlambat' : 'hadir';
@@ -254,7 +250,7 @@ class LaporanRekapController extends Controller
                 $izin++;
                 $efektif += $kerja ? 1 : 0;
                 $kode = 'izin';
-            } elseif ($kerja && $tgl < $hariIni) {
+            } elseif ($kerja && ($st === 'alpha' || $tgl < $hariIni)) {
                 $alpha++;
                 $efektif++;
                 $kode = 'alpha';

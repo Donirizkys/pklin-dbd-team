@@ -8,6 +8,7 @@
         'terlambat' => ['b-telat', 'TERLAMBAT'],
         'izin' => ['b-izin', 'IZIN SAKIT'],
         'belum' => ['b-belum', 'BELUM PRESENSI'],
+        'alpha' => ['b-alpha', 'ALPHA'],
         'libur' => ['b-libur', 'LIBUR'],
     ];
 @endphp
@@ -25,8 +26,8 @@
       <div class="stat-val"><b class="c-amber">{{ $stats['telat'] }}</b><span>Siswa</span></div></div>
     <div class="card stat"><div class="stat-top"><span class="mono lbl">IZIN / SAKIT</span><span class="stat-ico blue"><x-icon name="file-text" :size="18" /></span></div>
       <div class="stat-val"><b class="c-blue">{{ $stats['izin'] }}</b><span>Siswa</span></div></div>
-    <div class="card stat"><div class="stat-top"><span class="mono lbl">BELUM PRESENSI</span><span class="stat-ico red"><x-icon name="alert" :size="18" /></span></div>
-      <div class="stat-val"><b class="c-red">{{ $stats['belum'] }}</b><span>Siswa</span></div></div>
+        <div class="card stat"><div class="stat-top"><span class="mono lbl">{{ $tgl < $hariIni ? 'ALPHA' : 'BELUM PRESENSI' }}</span><span class="stat-ico red"><x-icon name="alert" :size="18" /></span></div>
+      <div class="stat-val"><b class="c-red">{{ $tgl < $hariIni ? $stats['alpha'] : $stats['belum'] }}</b><span>Siswa{{ $tgl === $hariIni && $stats['alpha'] ? ' · '.$stats['alpha'].' alpha' : '' }}</span></div></div>
   </div>
 
   <section class="card panel">
@@ -52,6 +53,7 @@
         <option value="terlambat" @selected($status === 'terlambat')>Terlambat</option>
         <option value="izin" @selected($status === 'izin')>Izin / Sakit</option>
         <option value="belum" @selected($status === 'belum')>Belum Presensi</option>
+        <option value="alpha" @selected($status === 'alpha')>Alpha</option>
       </select>
     </form>
 
