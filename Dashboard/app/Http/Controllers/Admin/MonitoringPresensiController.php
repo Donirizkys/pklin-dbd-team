@@ -74,7 +74,7 @@ class MonitoringPresensiController extends Controller
         // Tabel
         $rows = $this->terapkanStatus($dasar(), $status, $tgl)
             ->with([
-                'siswa', 'guru', 'mitra.aturan',
+                'siswa', 'guru', 'mitra.aturan', 'mitra.hariLibur',
                 'presensi' => fn ($x) => $x->where('tanggal', $tgl), 'kegiatan' => fn ($x) => $x->where('tanggal', $tgl)->orderBy('jam_kegiatan')->orderBy('id'),
             ])
             ->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
@@ -139,8 +139,12 @@ class MonitoringPresensiController extends Controller
                 ->whereRaw("presensi.waktu_masuk > $batas")),
             'izin' => $query->whereHas('presensi', fn ($x) => $pada($x)
                 ->where('presensi.status_kehadiran', 'izin')),
-            'belum' => $query->whereDoesntHave('presensi', fn ($x) => $pada($x)
-                ->whereIn('presensi.status_kehadiran', ['hadir', 'izin'])),
+            'belum' => $query
+                ->whereDoesntHave('presensi', fn ($x) => $pada($x)
+                    ->whereIn('presensi.status_kehadiran', ['hadir', 'izin']))
+                ->whereHas('mitra.aturan', fn ($x) => $x
+                    ->where('hari', \Carbon\Carbon::parse($tgl)->dayOfWeekIso)->where('status', 'masuk'))
+                ->whereDoesntHave('mitra.hariLibur', fn ($x) => $x->whereDate('tanggal', $tgl)),
             default => $query,
         };
     }
@@ -157,13 +161,13 @@ class MonitoringPresensiController extends Controller
         $wp = $pr?->waktu_pulang ? substr($pr->waktu_pulang, 0, 5) : null;
         $jm = $pr?->jarak_masuk_meter;
 
-        $statusDb = in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) ? $pr->status_kehadiran : 'belum';
+        $statusDb = in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) ? $pr->status_kehadiran : ($p->mitra?->masukPada($tgl) ? 'belum' : 'libur');
         $tepat = $wm ? $wm <= $jamMasuk : null;
         $st = $statusDb === 'hadir' && $tepat === false ? 'terlambat' : $statusDb;
 
         $label = [
             'hadir' => 'Hadir Tepat Waktu', 'terlambat' => 'Terlambat',
-            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi',
+            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi', 'libur' => 'Libur',
         ][$st];
 
         $fotoMasuk = $this->foto($pr?->foto_masuk);

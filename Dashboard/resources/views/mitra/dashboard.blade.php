@@ -15,7 +15,7 @@
     ];
     $badge = [
         'hadir' => ['b-hadir', 'HADIR'], 'terlambat' => ['b-telat', 'TERLAMBAT'], 'izin' => ['b-izin', 'IZIN SAKIT'],
-        'belum' => ['b-belum', 'BELUM PRESENSI'], 'alpha' => ['b-alpha', 'ALPHA'],
+        'belum' => ['b-belum', 'BELUM PRESENSI'], 'alpha' => ['b-alpha', 'ALPHA'], 'libur' => ['b-libur', 'LIBUR'],
     ];
 @endphp
 
