@@ -17,13 +17,11 @@ use Throwable;
 class PresensiController extends Controller
 {
     private const TZ = 'Asia/Jakarta';
-    private const AWALAN_SAKIT = 'Sakit: '; // sama dengan dashboard web
+    private const AWALAN_SAKIT = 'Sakit: '; 
     private const RADIUS_DEFAULT = 50;
+    private const JAM_PULANG_DEFAULT = '16:00'; 
 
-    /**
-     * status=hadir        : foto + latitude + longitude. Kirim pertama = masuk, kedua = pulang.
-     * status=izin / sakit : surat (pdf/jpg/png). Sakit disimpan sebagai izin + awalan catatan.
-     */
+   
     public function store(Request $request, RekapSiswaService $rekap): JsonResponse
     {
         $data = $request->validate([
@@ -67,6 +65,11 @@ class PresensiController extends Controller
             ->whereDate('tanggal', $tanggal)
             ->first();
 
+        // Alpha hanya ditulis oleh mitra: siswa tidak boleh menimpanya (hadir maupun izin/sakit).
+        if ($presensi?->status_kehadiran === 'alpha') {
+            return $this->gagal('Anda dicatat alpha hari ini oleh pembimbing mitra. Hubungi pembimbing jika ini keliru.');
+        }
+
         return $data['status'] === 'hadir'
             ? $this->hadir($request, $data, $penempatan, $aturan, $presensi, $sekarang)
             : $this->izin($request, $data, $penempatan, $presensi, $sekarang);
@@ -83,6 +86,7 @@ class PresensiController extends Controller
         if ($presensi?->status_kehadiran === 'izin') {
             return $this->gagal('Anda sudah mengajukan izin untuk hari ini.');
         }
+        // waktu_pulang hanya terisi lewat presensi pulang, jadi hari itu sudah selesai.
         if ($presensi?->status_kehadiran === 'hadir' && $presensi->waktu_pulang) {
             return $this->gagal('Presensi masuk dan pulang hari ini sudah lengkap.');
         }
@@ -100,7 +104,11 @@ class PresensiController extends Controller
             ));
         }
 
-        $pulang = $presensi?->status_kehadiran === 'hadir'; // sudah masuk → ini pulang
+        // Pulang jika jam masuk sudah ada. Jika mitra menandai "hadir" manual (jam masuk kosong),
+        // ditentukan dari jadwal: sebelum jam pulang = masuk, sesudahnya = pulang.
+        $jamPulang = substr((string) ($aturan?->jam_pulang ?? self::JAM_PULANG_DEFAULT), 0, 5);
+        $pulang = $presensi?->status_kehadiran === 'hadir'
+            && ($presensi->waktu_masuk !== null || $sekarang->format('H:i') >= $jamPulang);
         $folder = ($pulang ? 'presensi/pulang/' : 'presensi/masuk/').$sekarang->format('Y/m');
         $path = $request->file('foto')->store($folder, 'public');
 
@@ -124,7 +132,8 @@ class PresensiController extends Controller
                 'jarak_masuk_meter' => $jarak,
                 'foto_masuk' => $path,
                 'status_kehadiran' => 'hadir',
-                'catatan' => $data['catatan'] ?? null,
+                // Catatan dari mitra tidak boleh hilang jika siswa mengosongkan catatan.
+                'catatan' => $data['catatan'] ?? $presensi?->catatan,
             ];
 
             if ($presensi) {
