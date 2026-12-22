@@ -123,14 +123,3 @@ Route::middleware(['auth', CheckRole::class.':mitra'])->prefix('mitra/penilaian'
     Route::get('/', [MitraPenilaianController::class, 'index'])->name('mitra.penilaian');
     Route::put('/{penempatan}', [MitraPenilaianController::class, 'simpan'])->whereNumber('penempatan')->name('mitra.penilaian.simpan');
 });
-
-Route::get('/check-db', function () {
-    return DB::select("
-        SELECT
-            current_database() AS database,
-            current_user AS username,
-            inet_server_addr()::text AS server_ip,
-            inet_server_port() AS server_port,
-            current_schema() AS schema
-    ");
-});
