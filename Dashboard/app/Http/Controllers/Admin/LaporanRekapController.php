@@ -14,8 +14,6 @@ class LaporanRekapController extends Controller
     private const TZ = 'Asia/Jakarta';
     private const JAM_MASUK_DEFAULT = '08:00';
 
-    /** Hari kerja (ISO: 1 = Senin ... 7 = Minggu). Tambahkan 6 bila sekolah masuk hari Sabtu. */
-    private const HARI_KERJA = [1, 2, 3, 4, 5, 6, 7];
 
     public function index(Request $request)
     {
@@ -236,11 +234,13 @@ class LaporanRekapController extends Controller
         $hadir = $terlambat = $izin = $alpha = $efektif = 0;
         $harian = [];
 
+        $hariMasuk = $p->mitra?->hariMasuk() ?? [];
+
         for ($d = Carbon::parse($mulai); $d->format('Y-m-d') <= $selesai; $d->addDay()) {
             $tgl = $d->format('Y-m-d');
             $pr = $rec->get($tgl);
             $st = $pr?->status_kehadiran;
-            $kerja = in_array($d->dayOfWeekIso, self::HARI_KERJA, true) && ! isset($libur[$tgl]);
+            $kerja = in_array($d->dayOfWeekIso, $hariMasuk, true) && ! isset($libur[$tgl]);
             $wm = $pr?->waktu_masuk ? substr($pr->waktu_masuk, 0, 5) : null;
             $wp = $pr?->waktu_pulang ? substr($pr->waktu_pulang, 0, 5) : null;
 

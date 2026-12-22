@@ -51,7 +51,7 @@ class MonitoringController extends Controller
         $penempatan = $this->dasar($mitra, $periodeDipilih?->id, $tgl)
             ->when($q !== '', fn ($x) => $this->cari($x, $q))
             ->with([
-                'siswa', 'mitra',
+                'siswa', 'mitra.aturan', 'mitra.hariLibur',
                 'presensi' => fn ($x) => $x->where('tanggal', $tgl), 'kegiatan' => fn ($x) => $x->where('tanggal', $tgl)->orderBy('jam_kegiatan')->orderBy('id'),
             ])
             ->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
@@ -191,6 +191,7 @@ class MonitoringController extends Controller
 
         $statusDb = match (true) {
             in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) => $pr->status_kehadiran,
+            ! $p->mitra?->masukPada($tgl) => 'libur',
             $pr?->status_kehadiran === 'alpha' => 'alpha',
             default => $tgl < $hariIni ? 'alpha' : 'belum',
         };
@@ -199,7 +200,7 @@ class MonitoringController extends Controller
 
         $label = [
             'hadir' => 'Hadir Tepat Waktu', 'terlambat' => 'Terlambat',
-            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi', 'alpha' => 'Alpha',
+            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi', 'alpha' => 'Alpha', 'libur' => 'Libur',
         ][$st];
 
         // Untuk form edit: pisahkan "sakit" dari "izin"
@@ -207,7 +208,7 @@ class MonitoringController extends Controller
         $sakit     = $statusDb === 'izin' && str_starts_with($catatanDb, self::AWALAN_SAKIT);
         $raw       = match (true) {
             $sakit            => 'sakit',
-            $statusDb === 'belum' => '',
+            in_array($statusDb, ['belum', 'libur'], true) => '',
             default           => $statusDb,
         };
         $catatanAsli = $sakit ? substr($catatanDb, strlen(self::AWALAN_SAKIT)) : $catatanDb;

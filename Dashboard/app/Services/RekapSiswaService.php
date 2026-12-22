@@ -29,7 +29,7 @@ class RekapSiswaService
         ];
     }
 
-    /** Apakah hari ISO tersebut hari masuk menurut jadwal mitra? */
+    /** Apakah hari ISO tersebut hari masuk? Dipakai presensi dan jam kerja. */
     public function hariKerja(Penempatan $p, int $hari): bool
     {
         $jadwal = ($p->mitra?->aturan ?? collect())->whereNotNull('hari');
@@ -50,6 +50,7 @@ class RekapSiswaService
             ?? $semua->first(fn ($a) => $a->jam_masuk !== null);
     }
 
+    /** Rekap seluruh masa PKL sampai hari ini. */
     private function rekap(Penempatan $p, CarbonInterface $sekarang): array
     {
         $hasil = self::kosong();
@@ -72,12 +73,20 @@ class RekapSiswaService
             ->get()
             ->keyBy(fn ($h) => $h->tanggal->toDateString());
 
+        // Sama dengan Kelola Jadwal: hanya hari berstatus "masuk"; yang belum diatur = libur
+        $hariMasuk = ($p->mitra?->aturan ?? collect())
+            ->whereNotNull('hari')
+            ->where('status', 'masuk')
+            ->pluck('hari')
+            ->map(fn ($h) => (int) $h)
+            ->all();
+
         for ($d = Carbon::parse($mulai, self::TZ); $d->toDateString() <= $selesai; $d->addDay()) {
             $tgl = $d->toDateString();
             $hari = $d->dayOfWeekIso;
             $pr = $presensi->get($tgl);
             $status = $pr?->status_kehadiran;
-            $kerja = $this->hariKerja($p, $hari);
+            $kerja = in_array($hari, $hariMasuk, true);
 
             if ($status === 'hadir') {
                 $hasil['hadir']++; // sudah termasuk yang terlambat
@@ -86,17 +95,12 @@ class RekapSiswaService
                 }
             } elseif ($status === 'izin') { // izin & sakit
                 $hasil['izin']++;
-            } elseif ($status === 'alpha') {
-                $hasil['alpha']++;
+            } elseif (! $kerja) {
+                continue; // libur mingguan atau jadwal belum diatur
             } elseif ($libur->has($tgl)) {
-                // Libur nasional/cuti/mitra yang jatuh di hari masuk.
-                // Libur mingguan (Sabtu/Minggu) tidak dihitung.
-                if ($kerja) {
-                    $hasil['libur']++;
-                }
-            } elseif ($kerja && $tgl < $hariIni) {
-                // Hari kerja yang sudah lewat tanpa presensi. Hari ini belum dihitung.
-                $hasil['alpha']++;
+                $hasil['libur']++; // tanggal merah di hari masuk
+            } elseif ($status === 'alpha' || $tgl < $hariIni) {
+                $hasil['alpha']++; // hari ini belum dihitung
             }
         }
 

@@ -12,7 +12,13 @@ class ProfileController extends Controller
     public function updateFoto(Request $request): JsonResponse
     {
         $request->validate([
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ], [
+            'foto.required' => 'Foto wajib dipilih.',
+            'foto.uploaded' => 'Foto gagal diunggah. Ukurannya mungkin melebihi batas server.',
+            'foto.image' => 'Berkas harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus JPG atau PNG.',
+            'foto.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
         $siswa = $request->user()->siswa;
