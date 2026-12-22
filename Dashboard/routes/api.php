@@ -14,6 +14,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::post('/profile/foto', [ProfileController::class, 'updateFoto']);
+    Route::delete('/profile/foto', [ProfileController::class, 'hapusFoto']);
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/riwayat', [RiwayatController::class, 'index']);
     Route::get('/kegiatan', [KegiatanController::class, 'index']);

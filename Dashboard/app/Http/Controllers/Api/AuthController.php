@@ -75,9 +75,7 @@ class AuthController extends Controller
                 'nis' => $siswa->nis,
                 'nama' => $siswa->nama,
                 'kelas' => $siswa->kelas,
-                'foto_url' => $siswa->foto_profile
-                    ? asset('storage/'.$siswa->foto_profile)
-                    : null,
+                'foto_url' => $siswa->fotoUrl(),
             ] : null,
             'penempatan' => $penempatan,
         ];

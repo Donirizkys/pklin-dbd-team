@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
 {
+    public const DISK = 'public';
+
     public function updateFoto(Request $request): JsonResponse
     {
         $request->validate([
@@ -25,17 +27,32 @@ class ProfileController extends Controller
         abort_unless($siswa, 404, 'Data siswa tidak ditemukan.');
 
         $lama = $siswa->foto_profile;
-        $baru = $request->file('foto')->store('profile', 'public');
+        $baru = $request->file('foto')->store('profile', self::DISK);
 
         $siswa->update(['foto_profile' => $baru]);
 
         if ($lama) {
-            Storage::disk('public')->delete($lama);
+            Storage::disk(self::DISK)->delete($lama);
         }
 
         return response()->json([
             'message' => 'Foto profil diperbarui.',
-            'foto_url' => asset('storage/'.$baru),
+            'foto_url' => $siswa->fotoUrl(),
         ]);
+    }
+
+    public function hapusFoto(Request $request): JsonResponse
+    {
+        $siswa = $request->user()->siswa;
+        abort_unless($siswa, 404, 'Data siswa tidak ditemukan.');
+
+        $lama = $siswa->foto_profile;
+        $siswa->update(['foto_profile' => null]);
+
+        if ($lama) {
+            Storage::disk(self::DISK)->delete($lama);
+        }
+
+        return response()->json(['message' => 'Foto profil dihapus.', 'foto_url' => null]);
     }
 }
