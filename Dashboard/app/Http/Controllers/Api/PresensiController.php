@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Aturan;
-use App\Models\HariLibur;
 use App\Models\Penempatan;
 use App\Models\Presensi;
 use App\Services\RekapSiswaService;
+use App\Support\AksesPresensi;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +19,6 @@ class PresensiController extends Controller
     private const TZ = 'Asia/Jakarta';
     private const AWALAN_SAKIT = 'Sakit: '; 
     private const RADIUS_DEFAULT = 50;
-    private const JAM_PULANG_DEFAULT = '16:00'; 
 
    
     public function store(Request $request, RekapSiswaService $rekap): JsonResponse
@@ -34,44 +33,23 @@ class PresensiController extends Controller
         ]);
 
         $sekarang = now(self::TZ);
-        $tanggal = $sekarang->toDateString();
+        $penempatan = AksesPresensi::penempatan($request->user()->id, $sekarang);
 
-        $penempatan = Penempatan::with('mitra.aturan')
-            ->where('status', 'aktif')
-            ->whereHas('siswa', fn ($q) => $q->where('id_user', $request->user()->id))
-            ->whereDate('tanggal_mulai', '<=', $tanggal)
-            ->whereDate('tanggal_selesai', '>=', $tanggal)
-            ->latest('id')
-            ->first();
-
-        if (! $penempatan) {
-            return $this->gagal('Anda tidak memiliki penempatan PKL yang aktif hari ini.');
+        $akses = AksesPresensi::cek($penempatan, $sekarang, $rekap);
+        if (! $akses['buka']) {
+            return $this->gagal($akses['pesan']);
+        }
+        if ($akses['jenis'] === 'pulang' && $data['status'] !== 'hadir') {
+            return $this->gagal('Saat ini hanya presensi pulang yang dibuka.');
         }
 
-        $libur = HariLibur::where('id_mitra', $penempatan->id_mitra)
-            ->whereDate('tanggal', $tanggal)
-            ->first();
-        if ($libur) {
-            return $this->gagal('Hari ini libur: '.$libur->keterangan.'.');
-        }
-
-         $hari = $sekarang->dayOfWeekIso;
-        if (! $rekap->hariKerja($penempatan, $hari)) {
-            return $this->gagal('Hari ini bukan hari masuk di tempat PKL Anda.');
-        }
-        $aturan = $rekap->aturanHari($penempatan, $hari);
-
+        $aturan = $rekap->aturanHari($penempatan, $sekarang->dayOfWeekIso);
         $presensi = Presensi::where('id_penempatan', $penempatan->id)
-            ->whereDate('tanggal', $tanggal)
+            ->whereDate('tanggal', $sekarang->toDateString())
             ->first();
-
-        // Alpha hanya ditulis oleh mitra: siswa tidak boleh menimpanya (hadir maupun izin/sakit).
-        if ($presensi?->status_kehadiran === 'alpha') {
-            return $this->gagal('Anda dicatat alpha hari ini oleh pembimbing mitra. Hubungi pembimbing jika ini keliru.');
-        }
 
         return $data['status'] === 'hadir'
-            ? $this->hadir($request, $data, $penempatan, $aturan, $presensi, $sekarang)
+            ? $this->hadir($request, $data, $penempatan, $aturan, $presensi, $sekarang, $akses['jenis'] === 'pulang')
             : $this->izin($request, $data, $penempatan, $presensi, $sekarang);
     }
 
@@ -82,15 +60,8 @@ class PresensiController extends Controller
         ?Aturan $aturan,
         ?Presensi $presensi,
         Carbon $sekarang,
+        bool $pulang,
     ): JsonResponse {
-        if ($presensi?->status_kehadiran === 'izin') {
-            return $this->gagal('Anda sudah mengajukan izin untuk hari ini.');
-        }
-        // waktu_pulang hanya terisi lewat presensi pulang, jadi hari itu sudah selesai.
-        if ($presensi?->status_kehadiran === 'hadir' && $presensi->waktu_pulang) {
-            return $this->gagal('Presensi masuk dan pulang hari ini sudah lengkap.');
-        }
-
         $lat = (float) $data['latitude'];
         $lng = (float) $data['longitude'];
         $jarak = $this->jarakMeter($lat, $lng, $penempatan->mitra?->latitude, $penempatan->mitra?->longitude);
@@ -104,11 +75,6 @@ class PresensiController extends Controller
             ));
         }
 
-        // Pulang jika jam masuk sudah ada. Jika mitra menandai "hadir" manual (jam masuk kosong),
-        // ditentukan dari jadwal: sebelum jam pulang = masuk, sesudahnya = pulang.
-        $jamPulang = substr((string) ($aturan?->jam_pulang ?? self::JAM_PULANG_DEFAULT), 0, 5);
-        $pulang = $presensi?->status_kehadiran === 'hadir'
-            && ($presensi->waktu_masuk !== null || $sekarang->format('H:i') >= $jamPulang);
         $folder = ($pulang ? 'presensi/pulang/' : 'presensi/masuk/').$sekarang->format('Y/m');
         $path = $request->file('foto')->store($folder, 'public');
 
@@ -163,10 +129,6 @@ class PresensiController extends Controller
         ?Presensi $presensi,
         Carbon $sekarang,
     ): JsonResponse {
-        if ($presensi?->status_kehadiran === 'hadir') {
-            return $this->gagal('Anda sudah presensi hadir hari ini.');
-        }
-
         $path = $request->file('surat')->store('presensi/bukti/'.$sekarang->format('Y/m'), 'public');
         $suratLama = $presensi?->foto_bukti;
 
