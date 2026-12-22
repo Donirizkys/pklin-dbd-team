@@ -228,7 +228,6 @@ a.pg:hover{background:var(--blue-l)}
 .pm-sec{padding:14px 0;border-top:1px solid #eef1f7}
 .pm-sec:first-child{border-top:0;padding-top:0}
 .pm-sec h4{margin:0 0 10px;font-size:12px;font-family:var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#334155}
-.pm-sec h4.pm-judul-kegiatan{font-family:var(--font);font-size:1.17em;font-weight:700;letter-spacing:normal;text-transform:none;color:inherit}
 .pm-grid{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:13px}
 .pm-k{color:var(--muted)}
 .pm-v{font-weight:500}
@@ -237,11 +236,10 @@ a.pg:hover{background:var(--blue-l)}
 .pm-foto img{width:100%;max-height:300px;object-fit:contain;background:#f1f5fd;border-radius:10px;display:block}
 .pm-empty{display:grid;place-items:center;height:110px;border:1.5px dashed #cbd5e1;border-radius:10px;color:#94a3b8;font-size:12px}
 .pm-note{margin:0;font-size:13px;color:#334155;line-height:1.5}
-.pm-kosong{color:#94a3b8;font-style:italic}
 .pm-kegiatan{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pm-kegiatan li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:#f8fafc;border:1px solid #eef1f7;border-radius:10px;font-size:13px;line-height:1.5}
-.pm-jam{flex:none;font-family:var(--mono);font-size:12px;color:#334155;background:#e8eefc;border-radius:6px;padding:2px 8px}
-.pm-isi{white-space:pre-wrap;word-break:break-word;color:#1e293b}
+.pm-jam{flex:none;font-family:var(--mono);font-size:12px;background:#e8eefc;border-radius:6px;padding:2px 8px}
+.pm-isi{white-space:pre-wrap;word-break:break-word;min-width:0}
 
 /* Pengaturan logo dan nama pada sidebar dashboard */
 .brand {

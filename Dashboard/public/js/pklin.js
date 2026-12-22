@@ -127,13 +127,11 @@
         pmBody.appendChild(c);
       }
 
-      // Kegiatan siswa (dari tabel kegiatan). Selalu tampil, apa pun status presensinya.
       var kg = mk('section', 'pm-sec');
-      kg.appendChild(mk('h4', 'pm-judul-kegiatan', 'Kegiatan'));
-      var daftar = Array.isArray(d.kegiatan) ? d.kegiatan : [];
-      if (!daftar.length) {
-        kg.appendChild(mk('p', 'pm-note pm-kosong', 'Belum ada kegiatan yang diinput siswa.'));
-      } else {
+      kg.appendChild(mk('h4', null, 'Kegiatan'));
+      var daftar = d.kegiatan || [];
+      if (!daftar.length) kg.appendChild(mk('p', 'pm-note', 'Belum ada kegiatan yang diinput siswa.'));
+      else {
         var ul = mk('ul', 'pm-kegiatan');
         daftar.forEach(function (k) {
           var li = mk('li');

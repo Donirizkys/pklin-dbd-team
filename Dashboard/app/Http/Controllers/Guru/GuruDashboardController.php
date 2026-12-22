@@ -67,7 +67,7 @@ class GuruDashboardController extends Controller
             ->whereNotNull('kelas')->distinct()->orderBy('kelas')->pluck('kelas');
 
         $query = $base()
-            ->with(['siswa', 'mitra.aturan', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today)])
+            ->with(['siswa', 'mitra.aturan', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today), 'kegiatan' => fn ($x) => $x->whereDate('tanggal', $today)->orderBy('jam_kegiatan')->orderBy('id')])
             ->when($mitraId, fn ($x) => $x->where('id_mitra', $mitraId))
             ->when($kelas !== '', fn ($x) => $x->whereHas('siswa', fn ($y) => $y->where('kelas', $kelas)))
             ->when($q, fn ($x) => $x->where(fn ($y) => $y
@@ -153,6 +153,7 @@ class GuruDashboardController extends Controller
                 ],
                 'bukti' => $this->foto($pr?->foto_bukti),
                 'catatan' => $pr?->catatan,
+                'kegiatan' => $p->daftarKegiatan(),
             ],
         ];
     }

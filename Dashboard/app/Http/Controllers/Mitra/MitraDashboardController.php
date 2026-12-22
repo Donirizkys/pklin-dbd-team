@@ -51,7 +51,7 @@ class MitraDashboardController extends Controller
             'belum' => max(0, $total - $hadir - $izin - $alpha),
         ];
 
-        $query = $base()->with(['siswa', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today)])
+        $query = $base()->with(['siswa', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today), 'kegiatan' => fn ($x) => $x->whereDate('tanggal', $today)->orderBy('jam_kegiatan')->orderBy('id')])
             ->when($q, fn ($x) => $x->whereHas('siswa', fn ($z) => $z->where(fn ($w) => $w
                 ->where('nama', 'like', "%$q%")->orWhere('nis', 'like', "%$q%")->orWhere('kelas', 'like', "%$q%"))));
 
@@ -120,6 +120,7 @@ class MitraDashboardController extends Controller
                 ],
                 'bukti' => $this->foto($pr?->foto_bukti),
                 'catatan' => $pr?->catatan,
+                'kegiatan' => $p->daftarKegiatan(),
             ],
         ];
     }
