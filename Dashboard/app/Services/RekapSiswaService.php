@@ -62,7 +62,7 @@ class RekapSiswaService
             ->get()
             ->keyBy(fn ($h) => $h->tanggal->toDateString());
 
-                // Sama dengan Kelola Jadwal: hanya hari berstatus "masuk"; yang lain = libur
+        // Sama dengan Kelola Jadwal: hanya hari berstatus "masuk"; yang lain = libur
         $hariMasuk = $p->mitra?->hariMasuk() ?? [];
 
         for ($d = Carbon::parse($mulai, self::TZ); $d->toDateString() <= $selesai; $d->addDay()) {
