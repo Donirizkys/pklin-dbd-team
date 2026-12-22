@@ -62,13 +62,8 @@ class RekapSiswaService
             ->get()
             ->keyBy(fn ($h) => $h->tanggal->toDateString());
 
-        // Sama dengan Kelola Jadwal: hanya hari berstatus "masuk"; yang belum diatur = libur
-        $hariMasuk = ($p->mitra?->aturan ?? collect())
-            ->whereNotNull('hari')
-            ->where('status', 'masuk')
-            ->pluck('hari')
-            ->map(fn ($h) => (int) $h)
-            ->all();
+                // Sama dengan Kelola Jadwal: hanya hari berstatus "masuk"; yang lain = libur
+        $hariMasuk = $p->mitra?->hariMasuk() ?? [];
 
         for ($d = Carbon::parse($mulai, self::TZ); $d->toDateString() <= $selesai; $d->addDay()) {
             $tgl = $d->toDateString();
@@ -84,10 +79,12 @@ class RekapSiswaService
                 }
             } elseif ($status === 'izin') { // izin & sakit
                 $hasil['izin']++;
-            } elseif (! $kerja) {
-                continue; // libur mingguan atau jadwal belum diatur
-            } elseif ($libur->has($tgl)) {
-                $hasil['libur']++; // tanggal merah di hari masuk
+            } elseif (! $kerja || $libur->has($tgl)) {
+                // Libur mingguan atau tanggal merah (dihitung satu kali).
+                // Jika jadwal belum diatur sama sekali, tidak dihitung.
+                if ($hariMasuk !== []) {
+                    $hasil['libur']++;
+                }
             } elseif ($status === 'alpha' || $tgl < $hariIni) {
                 $hasil['alpha']++; // hari ini belum dihitung
             }
