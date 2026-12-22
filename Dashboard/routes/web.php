@@ -123,3 +123,15 @@ Route::middleware(['auth', CheckRole::class.':mitra'])->prefix('mitra/penilaian'
     Route::get('/', [MitraPenilaianController::class, 'index'])->name('mitra.penilaian');
     Route::put('/{penempatan}', [MitraPenilaianController::class, 'simpan'])->whereNumber('penempatan')->name('mitra.penilaian.simpan');
 });
+
+Route::get('/check-db', function () {
+    return [
+        'default' => config('database.default'),
+        'driver' => DB::connection()->getDriverName(),
+        'database' => DB::connection()->getDatabaseName(),
+        'host' => config(
+            'database.connections.' .
+            config('database.default') . '.host'
+        ),
+    ];
+}); 
