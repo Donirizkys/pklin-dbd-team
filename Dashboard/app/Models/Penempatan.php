@@ -41,4 +41,13 @@ class Penempatan extends Model
     public function penilaian(){
         return $this->hasOne(Penilaian::class, 'id_penempatan');
     }
+
+    /** Daftar kegiatan untuk pop up detail; relasi sudah difilter per tanggal saat eager load. */
+    public function daftarKegiatan(): array
+    {
+        return $this->kegiatan->map(fn ($k) => [
+            'jam' => $k->jam_kegiatan ? substr((string) $k->jam_kegiatan, 0, 5) : null,
+            'isi' => $k->isi_kegiatan,
+        ])->values()->all();
+    }
 }
