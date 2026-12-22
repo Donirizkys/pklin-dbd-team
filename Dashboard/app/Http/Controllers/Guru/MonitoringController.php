@@ -77,7 +77,7 @@ class MonitoringController extends Controller
         // Tabel
         $rows = $this->terapkanStatus($dasar(), $status, $tgl, $hariIni)
             ->with([
-                'siswa', 'mitra.aturan',
+                'siswa', 'mitra.aturan', 'mitra.hariLibur',
                 'presensi' => fn ($x) => $x->where('tanggal', $tgl), 'kegiatan' => fn ($x) => $x->where('tanggal', $tgl)->orderBy('jam_kegiatan')->orderBy('id'),
             ])
             ->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
@@ -142,8 +142,13 @@ class MonitoringController extends Controller
     {
         $batas = $this->sqlBatasMasuk();
         $pada = fn ($x) => $x->where('presensi.tanggal', $tgl);
-        $tanpaPresensi = fn () => $query->whereDoesntHave('presensi', fn ($x) => $pada($x)
-            ->whereIn('presensi.status_kehadiran', ['hadir', 'izin']));
+        $hari = \Carbon\Carbon::parse($tgl)->dayOfWeekIso;
+        // Hanya mitra yang hari itu masuk dan bukan tanggal merah
+        $tanpaPresensi = fn () => $query
+            ->whereDoesntHave('presensi', fn ($x) => $pada($x)
+                ->whereIn('presensi.status_kehadiran', ['hadir', 'izin']))
+            ->whereHas('mitra.aturan', fn ($x) => $x->where('hari', $hari)->where('status', 'masuk'))
+            ->whereDoesntHave('mitra.hariLibur', fn ($x) => $x->whereDate('tanggal', $tgl));
 
         return match ($status) {
             'hadir' => $query->whereHas('presensi', fn ($x) => $pada($x)
@@ -175,13 +180,13 @@ class MonitoringController extends Controller
 
         $statusDb = in_array($pr?->status_kehadiran, ['hadir', 'izin'], true)
             ? $pr->status_kehadiran
-            : ($tgl < $hariIni ? 'alpha' : 'belum');
+            : (! $p->mitra?->masukPada($tgl) ? 'libur' : ($tgl < $hariIni ? 'alpha' : 'belum'));
         $tepat = $wm ? $wm <= $jamMasuk : null;
         $st = $statusDb === 'hadir' && $tepat === false ? 'terlambat' : $statusDb;
 
         $label = [
             'hadir' => 'Hadir Tepat Waktu', 'terlambat' => 'Terlambat',
-            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi', 'alpha' => 'Alpha',
+            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi', 'alpha' => 'Alpha', 'libur' => 'Libur',
         ][$st];
 
         $ket = $st === 'izin' ? ($pr->foto_bukti ? 'Surat Dokter Diunggah' : ($pr->catatan ?: 'Izin')) : null;
