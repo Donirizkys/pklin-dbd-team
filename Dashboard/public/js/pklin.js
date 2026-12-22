@@ -482,4 +482,34 @@
     cekSkala();
   }
 
+    // Menu navigasi untuk HP: tombol garis tiga di header (tampil lewat CSS hanya di layar kecil)
+  var sidebarNav = document.querySelector('.app .sidebar');
+  var topbarNav = document.querySelector('.topbar');
+  if (sidebarNav && topbarNav) {
+    var tombolNav = document.createElement('button');
+    tombolNav.type = 'button';
+    tombolNav.className = 'nav-toggle';
+    tombolNav.setAttribute('aria-label', 'Buka menu');
+    tombolNav.setAttribute('aria-expanded', 'false');
+    tombolNav.setAttribute('aria-controls', 'sidebarNav');
+    tombolNav.innerHTML = '<span></span><span></span><span></span>';
+    topbarNav.appendChild(tombolNav);
+    sidebarNav.id = sidebarNav.id || 'sidebarNav';
+
+    var latarNav = document.createElement('div');
+    latarNav.className = 'nav-backdrop';
+    document.body.appendChild(latarNav);
+
+    var aturNav = function (buka) {
+      document.body.classList.toggle('nav-open', buka);
+      tombolNav.setAttribute('aria-expanded', buka ? 'true' : 'false');
+      tombolNav.setAttribute('aria-label', buka ? 'Tutup menu' : 'Buka menu');
+    };
+    tombolNav.addEventListener('click', function () { aturNav(!document.body.classList.contains('nav-open')); });
+    latarNav.addEventListener('click', function () { aturNav(false); });
+    sidebarNav.addEventListener('click', function (ev) { if (ev.target.closest('a')) aturNav(false); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') aturNav(false); });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', function (e) { if (e.matches) aturNav(false); });
+  }
+
 })();

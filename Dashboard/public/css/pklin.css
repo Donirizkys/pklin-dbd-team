@@ -467,3 +467,63 @@ textarea.fm-input{min-height:72px;resize:vertical}
 .skala-note{font-size:12px;color:#64748b}
 .skala-cek{font-size:12px;color:#dc2626;min-height:16px;margin-top:8px}
 .mon-table .b-libur{background:#e5e7eb;color:#4b5563}
+
+/* ===== Tampilan HP / tablet: menu hamburger (desktop tidak berubah) ===== */
+.nav-toggle{display:none}
+.nav-backdrop{display:none}
+
+@media (max-width:900px){
+  body.nav-open{overflow:hidden}
+
+  /* Sidebar menjadi menu geser dari kanan */
+  .app{display:block}
+  .app .sidebar{position:fixed;top:0;right:0;left:auto;bottom:0;width:272px;max-width:86vw;height:100%;z-index:40;flex-direction:column;overflow-y:auto;transform:translateX(105%);transition:transform .25s ease;box-shadow:-10px 0 30px rgba(15,23,42,.18);padding-top:20px}
+  .app .side-nav{flex-direction:column;flex-wrap:nowrap}
+  .app .side-bottom{flex-direction:column;margin-top:auto}
+  body.nav-open .app .sidebar{transform:translateX(0)}
+  .nav-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+  body.nav-open .nav-backdrop{opacity:1;pointer-events:auto}
+
+  /* Header: pencarian + tombol garis tiga di baris pertama, TA dan jam di baris kedua */
+  .topbar{padding:12px 16px;gap:10px;flex-wrap:wrap}
+  .topbar .search{order:1;flex:1 1 0;min-width:0;max-width:none}
+  .topbar-right{order:3;flex:1 1 100%;justify-content:flex-start;gap:8px;flex-wrap:wrap}
+  .nav-toggle{order:2;display:inline-flex;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;padding:0 11px;border:1px solid #d7deec;border-radius:10px;background:#fff;cursor:pointer;flex:none}
+  .nav-toggle span{display:block;height:2px;border-radius:2px;background:#1e293b;transition:transform .2s,opacity .2s}
+  body.nav-open .nav-toggle{position:fixed;top:12px;right:14px;z-index:60}
+  body.nav-open .nav-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  body.nav-open .nav-toggle span:nth-child(2){opacity:0}
+  body.nav-open .nav-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .topbar .ta-chip,.topbar .clock-chip{font-size:11px}
+  .ta-menu{max-width:calc(100vw - 32px)}
+
+  /* Isi halaman */
+  .content{padding:16px 14px 32px;gap:16px}
+  .page-title{font-size:20px}
+  .welcome-admin,.mt-welcome,.pb-welcome{padding:16px}
+  .welcome-row h1{font-size:22px}
+  .mt-welcome .welcome-mid{margin-left:0;text-align:left}
+  .page-head{flex-direction:column;align-items:stretch}
+  .head-actions{width:100%}
+  .head-actions>*{flex:1;justify-content:center}
+  .stats-4,.stats-5,.stats-6{grid-template-columns:1fr 1fr}
+  .panel-head{padding:16px}
+  .filter-bar{padding:12px 14px}
+  .filter-bar .sel{flex:1 1 140px;min-width:0}
+  .filter-bar .btn-primary{margin-left:0;width:100%;justify-content:center}
+  .tabs-row{padding-left:12px;padding-right:12px}
+  .tbl th,.tbl td{padding-left:12px;padding-right:12px}
+  .table-wrap{-webkit-overflow-scrolling:touch}
+  .table-foot{justify-content:center}
+
+  /* Pop up */
+  .modal{padding:12px}
+  .modal-box{padding:20px 18px}
+  .modal-lg,.modal-sm{max-width:100%}
+  .dl-grid,.pm-grid{grid-template-columns:110px 1fr}
+}
+
+@media (max-width:480px){
+  .stats-4,.stats-5,.stats-6{grid-template-columns:1fr}
+  .fm-grid{grid-template-columns:1fr}
+}
