@@ -13,7 +13,6 @@ class RekapSiswaService
     public const TZ = 'Asia/Jakarta';
 
     private const JAM_MASUK_DEFAULT = '08:00';
-    private const HARI_KERJA_DEFAULT = [1, 2, 3, 4, 5]; // ISO: 1 = Senin ... 7 = Minggu
 
     public static function kosong(): array
     {
@@ -30,15 +29,9 @@ class RekapSiswaService
     }
 
     /** Apakah hari ISO tersebut hari masuk? Dipakai presensi dan jam kerja. */
-    public function hariKerja(Penempatan $p, int $hari): bool
+     public function hariKerja(Penempatan $p, int $hari): bool
     {
-        $jadwal = ($p->mitra?->aturan ?? collect())->whereNotNull('hari');
-
-        if ($jadwal->contains('status', 'masuk')) {
-            return $jadwal->firstWhere('hari', $hari)?->status === 'masuk';
-        }
-
-        return in_array($hari, self::HARI_KERJA_DEFAULT, true);
+        return in_array($hari, $p->mitra?->hariMasuk() ?? [], true);
     }
 
     /** Aturan untuk hari tsb; cadangan: aturan pertama yang punya jam masuk. */

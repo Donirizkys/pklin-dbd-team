@@ -44,17 +44,27 @@ class GuruDashboardController extends Controller
             ->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', $st))
             ->count();
 
+        // Penempatan yang mitranya masuk hari ini (bukan libur mingguan / tanggal merah)
+        $hariMasuk = fn () => $base()
+            ->whereHas('mitra.aturan', fn ($x) => $x
+                ->where('hari', now('Asia/Jakarta')->dayOfWeekIso)->where('status', 'masuk'))
+            ->whereDoesntHave('mitra.hariLibur', fn ($x) => $x->whereDate('tanggal', $today));
+
         $total = $base()->count();
         $hadir = $hitung('hadir');
         $izin = $hitung('izin');
-        $alpha = $hitung('alpha');
+        $alpha = $hariMasuk()
+            ->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', 'alpha'))
+            ->count();
 
         $stats = [
             'total' => $total,
             'hadir' => $hadir,
             'izin' => $izin,
             'alpha' => $alpha,
-            'belum' => max(0, $total - $hadir - $izin - $alpha),
+            'belum' => $hariMasuk()
+                ->whereDoesntHave('presensi', fn ($x) => $x->whereDate('tanggal', $today)->whereIn('status_kehadiran', self::STATUS_PRESENSI))
+                ->count(),
             'mitra' => $base()->distinct()->count('id_mitra'),
         ];
 
@@ -67,7 +77,7 @@ class GuruDashboardController extends Controller
             ->whereNotNull('kelas')->distinct()->orderBy('kelas')->pluck('kelas');
 
         $query = $base()
-            ->with(['siswa', 'mitra.aturan', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today), 'kegiatan' => fn ($x) => $x->whereDate('tanggal', $today)->orderBy('jam_kegiatan')->orderBy('id')])
+            ->with(['siswa', 'mitra.aturan', 'mitra.hariLibur', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today), 'kegiatan' => fn ($x) => $x->whereDate('tanggal', $today)->orderBy('jam_kegiatan')->orderBy('id')])
             ->when($mitraId, fn ($x) => $x->where('id_mitra', $mitraId))
             ->when($kelas !== '', fn ($x) => $x->whereHas('siswa', fn ($y) => $y->where('kelas', $kelas)))
             ->when($q, fn ($x) => $x->where(fn ($y) => $y
@@ -79,6 +89,10 @@ class GuruDashboardController extends Controller
             $query->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', $status));
         } elseif ($status === 'belum') {
             $query->whereDoesntHave('presensi', fn ($x) => $x->whereDate('tanggal', $today)->whereIn('status_kehadiran', self::STATUS_PRESENSI));
+        }
+
+        if (in_array($status, ['belum', 'alpha'], true)) {
+            $query->whereIn('id', $hariMasuk()->select('id'));
         }
 
         $rows = $query->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
@@ -101,6 +115,9 @@ class GuruDashboardController extends Controller
 
         // Status: hadir, izin, alpha, atau belum presensi
         $st = in_array($pr?->status_kehadiran, self::STATUS_PRESENSI, true) ? $pr->status_kehadiran : 'belum';
+        if (! in_array($st, ['hadir', 'izin'], true) && ! $p->mitra?->masukPada($today)) {
+            $st = 'libur';
+        }
         $wm = $pr?->waktu_masuk ? substr($pr->waktu_masuk, 0, 5) : null;
         $wp = $pr?->waktu_pulang ? substr($pr->waktu_pulang, 0, 5) : null;
         $jm = $pr?->jarak_masuk_meter;
@@ -108,7 +125,7 @@ class GuruDashboardController extends Controller
 
         $fotoMasuk = $this->foto($pr?->foto_masuk);
         $label = [
-            'hadir' => 'Hadir', 'izin' => 'Izin', 'alpha' => 'Alpha', 'belum' => 'Belum Presensi',
+            'hadir' => 'Hadir', 'izin' => 'Izin', 'alpha' => 'Alpha', 'belum' => 'Belum Presensi', 'libur' => 'Libur',
         ][$st];
 
         return (object) [

@@ -38,17 +38,18 @@ class MitraDashboardController extends Controller
             ->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', $st))
             ->count();
 
+        $libur = ! $mitra->masukPada($today);
         $total = $base()->count();
         $hadir = $hitung('hadir');
         $izin = $hitung('izin');
-        $alpha = $hitung('alpha');
+        $alpha = $libur ? 0 : $hitung('alpha');
 
         $stats = [
             'total' => $total,
             'hadir' => $hadir,
             'izin' => $izin,
             'alpha' => $alpha,
-            'belum' => max(0, $total - $hadir - $izin - $alpha),
+            'belum' => $libur ? 0 : max(0, $total - $hadir - $izin - $alpha),
         ];
 
         $query = $base()->with(['siswa', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today), 'kegiatan' => fn ($x) => $x->whereDate('tanggal', $today)->orderBy('jam_kegiatan')->orderBy('id')])
@@ -59,6 +60,10 @@ class MitraDashboardController extends Controller
             $query->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', $status));
         } elseif ($status === 'belum') {
             $query->whereDoesntHave('presensi', fn ($x) => $x->whereDate('tanggal', $today)->whereIn('status_kehadiran', ['hadir', 'izin']));
+        }
+
+        if ($libur && in_array($status, ['belum', 'alpha'], true)) {
+            $query->whereRaw('1 = 0');
         }
 
         $rows = $query->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
@@ -76,12 +81,12 @@ class MitraDashboardController extends Controller
         $radius = (int) ($aturan->radius_gps ?? 50);
 
         // Hanya 3 status: hadir, izin, belum presensi
-        $st = in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) ? $pr->status_kehadiran : 'belum';
+        $st = in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) ? $pr->status_kehadiran : ($mitra->masukPada(now('Asia/Jakarta')->toDateString()) ? 'belum' : 'libur');
         $wm = $pr?->waktu_masuk ? substr($pr->waktu_masuk, 0, 5) : null;
         $wp = $pr?->waktu_pulang ? substr($pr->waktu_pulang, 0, 5) : null;
         $tepat = $wm ? $wm <= $jamMasuk : null;
         $fotoMasuk = $this->foto($pr?->foto_masuk);
-        $label = ['hadir' => 'Hadir', 'izin' => 'Izin', 'belum' => 'Belum Presensi'][$st];
+        $label = ['hadir' => 'Hadir', 'izin' => 'Izin', 'belum' => 'Belum Presensi', 'libur' => 'Libur'][$st];
 
         return (object) [
             'nama' => $p->siswa->nama,

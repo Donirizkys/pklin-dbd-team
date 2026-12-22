@@ -8,6 +8,7 @@
         'terlambat' => ['b-telat', 'TERLAMBAT'],
         'izin' => ['b-izin', 'IZIN SAKIT'],
         'belum' => ['b-belum', 'BELUM PRESENSI'],
+        'libur' => ['b-libur', 'LIBUR'],
     ];
 @endphp
 
