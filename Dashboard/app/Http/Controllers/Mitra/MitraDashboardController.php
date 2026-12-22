@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mitra;
 
 use App\Http\Controllers\Controller;
+use App\Support\BarisPresensi;
 use App\Models\{Mitra, Penempatan, Periode, Siswa};
 use Illuminate\Http\Request;
 
@@ -12,7 +13,7 @@ class MitraDashboardController extends Controller
     {
         $input = $request->validate([
             'q' => 'nullable|string|max:100',
-            'status' => 'nullable|in:hadir,izin,belum',
+            'status' => 'nullable|in:hadir,terlambat,izin,belum,alpha',
             'per' => 'nullable|in:5,10,25,50',
             'periode' => 'nullable|integer',
         ]);
@@ -21,7 +22,6 @@ class MitraDashboardController extends Controller
         $per = (int) ($input['per'] ?? 10);
 
         $mitra = Mitra::where('id_user', $request->user()->id)->firstOrFail();
-        $aturan = $mitra->aturan()->latest('id')->first();
         $today = now('Asia/Jakarta')->toDateString();
 
         // Tahun ajaran (periode)
@@ -32,109 +32,31 @@ class MitraDashboardController extends Controller
 
         // Siswa magang di mitra ini
         $base = fn () => Penempatan::where('id_mitra', $mitra->id)->where('status', 'aktif')
-            ->when($pid, fn ($x) => $x->where('id_periode', $pid));
+            ->when($pid, fn ($x) => $x->where('id_periode', $pid))
+            ->whereHas('siswa');
 
-        $hitung = fn (string $st) => $base()
-            ->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', $st))
-            ->count();
+        // Status hari ini untuk semua siswa magang (aturan yang sama dengan mobile)
+        $semua = $base()
+            ->with(BarisPresensi::relasi($today))
+            ->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
+            ->orderBy('penempatan.id')
+            ->get()
+            ->map(fn (Penempatan $p) => BarisPresensi::buat($p, $today, $today));
 
-        $libur = ! $mitra->masukPada($today);
-        $total = $base()->count();
-        $hadir = $hitung('hadir');
-        $izin = $hitung('izin');
-        $alpha = $libur ? 0 : $hitung('alpha');
+        $stats = BarisPresensi::hitung($semua);
 
-        $stats = [
-            'total' => $total,
-            'hadir' => $hadir,
-            'izin' => $izin,
-            'alpha' => $alpha,
-            'belum' => $libur ? 0 : max(0, $total - $hadir - $izin - $alpha),
-        ];
-
-        $query = $base()->with(['siswa', 'presensi' => fn ($x) => $x->whereDate('tanggal', $today), 'kegiatan' => fn ($x) => $x->whereDate('tanggal', $today)->orderBy('jam_kegiatan')->orderBy('id')])
+        // Pencarian di database, filter status di hasil hitungan
+        $cocok = $base()
             ->when($q, fn ($x) => $x->whereHas('siswa', fn ($z) => $z->where(fn ($w) => $w
-                ->where('nama', 'like', "%$q%")->orWhere('nis', 'like', "%$q%")->orWhere('kelas', 'like', "%$q%"))));
+                ->where('nama', 'like', "%$q%")->orWhere('nis', 'like', "%$q%")->orWhere('kelas', 'like', "%$q%"))))
+            ->pluck('id')->flip();
 
-        if ($status === 'hadir' || $status === 'izin') {
-            $query->whereHas('presensi', fn ($x) => $x->whereDate('tanggal', $today)->where('status_kehadiran', $status));
-        } elseif ($status === 'belum') {
-            $query->whereDoesntHave('presensi', fn ($x) => $x->whereDate('tanggal', $today)->whereIn('status_kehadiran', ['hadir', 'izin']));
-        }
-
-        if ($libur && in_array($status, ['belum', 'alpha'], true)) {
-            $query->whereRaw('1 = 0');
-        }
-
-        $rows = $query->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
-            ->paginate($per)->withQueryString()
-            ->through(fn ($p) => $this->baris($p, $mitra, $aturan));
+        $rows = BarisPresensi::halaman(
+            $semua->filter(fn ($b) => $cocok->has($b->id) && ($status === '' || $b->status === $status))->values(),
+            $per,
+            $request,
+        );
 
         return view('mitra.dashboard', compact('mitra', 'rows', 'q', 'status', 'stats', 'periodeList', 'periodeDipilih'));
-    }
-
-    private function baris(Penempatan $p, Mitra $mitra, $aturan): object
-    {
-        $pr = $p->presensi->first();
-        $jamMasuk = substr((string) ($aturan->jam_masuk ?? '08:00:00'), 0, 5);
-        $jamPulang = substr((string) ($aturan->jam_pulang ?? '16:00:00'), 0, 5);
-        $radius = (int) ($aturan->radius_gps ?? 50);
-
-        // Hanya 3 status: hadir, izin, belum presensi
-        $st = in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) ? $pr->status_kehadiran : ($mitra->masukPada(now('Asia/Jakarta')->toDateString()) ? 'belum' : 'libur');
-        $wm = $pr?->waktu_masuk ? substr($pr->waktu_masuk, 0, 5) : null;
-        $wp = $pr?->waktu_pulang ? substr($pr->waktu_pulang, 0, 5) : null;
-        $tepat = $wm ? $wm <= $jamMasuk : null;
-        $fotoMasuk = $this->foto($pr?->foto_masuk);
-        $label = ['hadir' => 'Hadir', 'izin' => 'Izin', 'belum' => 'Belum Presensi', 'libur' => 'Libur'][$st];
-
-        return (object) [
-            'nama' => $p->siswa->nama,
-            'nis' => $p->siswa->nis,
-            'kelas' => $p->siswa->kelas,
-            'mitra' => $mitra->nama_instansi,
-            'status' => $st,
-            'foto' => $fotoMasuk,
-            'masuk' => $wm,
-            'tepat' => $tepat,
-            'ket' => $st === 'izin' ? ($pr->foto_bukti ? 'Surat Dokter Diunggah' : ($pr->catatan ?: 'Izin')) : null,
-            'detail' => [
-                'nama' => $p->siswa->nama,
-                'nis' => $p->siswa->nis,
-                'kelas' => $p->siswa->kelas,
-                'mitra' => $mitra->nama_instansi,
-                'tanggal' => now('Asia/Jakarta')->format('d/m/Y'),
-                'status' => $st,
-                'status_label' => $label,
-                'radius' => $radius,
-                'masuk' => [
-                    'waktu' => $wm,
-                    'ket' => $wm ? ($tepat ? 'Tepat Waktu' : 'Terlambat, batas ' . $jamMasuk) : null,
-                    'jarak' => $pr?->jarak_masuk_meter,
-                    'lat' => $pr?->latitude_masuk,
-                    'lng' => $pr?->longitude_masuk,
-                    'foto' => $fotoMasuk,
-                ],
-                'pulang' => [
-                    'waktu' => $wp,
-                    'ket' => $wp ? ($wp >= $jamPulang ? 'Sesuai jadwal' : 'Lebih awal, jadwal ' . $jamPulang) : null,
-                    'jarak' => $pr?->jarak_pulang_meter,
-                    'lat' => $pr?->latitude_pulang,
-                    'lng' => $pr?->longitude_pulang,
-                    'foto' => $this->foto($pr?->foto_pulang),
-                ],
-                'bukti' => $this->foto($pr?->foto_bukti),
-                'catatan' => $pr?->catatan,
-                'kegiatan' => $p->daftarKegiatan(),
-            ],
-        ];
-    }
-
-    private function foto(?string $path): ?string
-    {
-        if (! $path) {
-            return null;
-        }
-        return preg_match('#^https?://#', $path) ? $path : asset('storage/' . ltrim($path, '/'));
     }
 }

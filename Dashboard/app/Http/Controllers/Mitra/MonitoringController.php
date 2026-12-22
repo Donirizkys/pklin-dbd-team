@@ -3,20 +3,16 @@
 namespace App\Http\Controllers\Mitra;
 
 use App\Http\Controllers\Controller;
+use App\Support\BarisPresensi;
 use App\Models\{Mitra, Penempatan, Periode, Presensi, Siswa};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 
 class MonitoringController extends Controller
 {
     private const TZ = 'Asia/Jakarta';
-    private const JAM_MASUK_DEFAULT = '08:00';
-    private const JAM_PULANG_DEFAULT = '16:00';
-    private const RADIUS_DEFAULT = 50;
 
     /** Awalan catatan untuk membedakan "sakit" dari "izin" (keduanya disimpan sebagai status izin). */
     private const AWALAN_SAKIT = 'Sakit: ';
@@ -50,37 +46,19 @@ class MonitoringController extends Controller
 
         $penempatan = $this->dasar($mitra, $periodeDipilih?->id, $tgl)
             ->when($q !== '', fn ($x) => $this->cari($x, $q))
-            ->with([
-                'siswa', 'mitra.aturan', 'mitra.hariLibur',
-                'presensi' => fn ($x) => $x->where('tanggal', $tgl), 'kegiatan' => fn ($x) => $x->where('tanggal', $tgl)->orderBy('jam_kegiatan')->orderBy('id'),
-            ])
+            ->with(BarisPresensi::relasi($tgl))
             ->orderBy(Siswa::select('nama')->whereColumn('siswa.id', 'penempatan.id_siswa'))
             ->orderBy('penempatan.id')
             ->get();
 
-        $aturan = $mitra->aturan()->get();
-        $semua  = $penempatan->map(fn (Penempatan $p) => $this->baris($p, $aturan, $tgl, $hariIni))->values();
+        $semua = $penempatan->map(fn (Penempatan $p) => BarisPresensi::buat($p, $tgl, $hariIni))->values();
 
         // Statistik tidak terpengaruh filter status
-        $stats = [
-            'total' => $semua->count(),
-            'hadir' => $semua->whereIn('status', ['hadir', 'terlambat'])->count(),
-            'izin'  => $semua->where('status', 'izin')->count(),
-            'belum' => $semua->where('status', 'belum')->count(),
-            'alpha' => $semua->where('status', 'alpha')->count(),
-        ];
+        $stats = BarisPresensi::hitung($semua);
 
         $tampil = $status === '' ? $semua : $semua->where('status', $status)->values();
 
-        $page = min(
-            max(1, LengthAwarePaginator::resolveCurrentPage()),
-            max(1, (int) ceil($tampil->count() / $per))
-        );
-        $rows = new LengthAwarePaginator(
-            $tampil->forPage($page, $per)->values(),
-            $tampil->count(), $per, $page,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
+        $rows = BarisPresensi::halaman($tampil, $per, $request);
 
         return view('mitra.monitoring', compact(
             'mitra', 'rows', 'stats', 'q', 'tgl', 'hariIni', 'status', 'periodeList', 'periodeDipilih'
@@ -162,113 +140,5 @@ class MonitoringController extends Controller
             ->whereRaw('LOWER(nama) LIKE ?', [$like])
             ->orWhereRaw('LOWER(nis) LIKE ?', [$like])
             ->orWhereRaw('LOWER(kelas) LIKE ?', [$like])));
-    }
-
-    /**
-     * Status tampilan:
-     *  hadir     = hadir, masuk <= jam masuk jadwal (atau jam masuk kosong)
-     *  terlambat = hadir, masuk > jam masuk jadwal
-     *  izin      = izin / sakit
-     *  alpha     = dicatat alpha, atau tanpa presensi di tanggal yang sudah lewat
-     *  belum     = tanpa presensi pada hari ini
-     */
-    private function baris(Penempatan $p, $aturanMitra, string $tgl, string $hariIni): object
-    {
-        $pr = $p->presensi->first();
-
-        // Jadwal sesuai hari pada tanggal yang dipilih (1 = Senin ... 7 = Minggu)
-        $hari   = Carbon::parse($tgl)->dayOfWeekIso;
-        $aturan = $aturanMitra->firstWhere('hari', $hari)
-            ?? $aturanMitra->first(fn ($a) => $a->jam_masuk !== null);
-
-        $jamMasuk  = $aturan?->jam_masuk ? substr($aturan->jam_masuk, 0, 5) : self::JAM_MASUK_DEFAULT;
-        $jamPulang = $aturan?->jam_pulang ? substr($aturan->jam_pulang, 0, 5) : self::JAM_PULANG_DEFAULT;
-        $radius    = (int) ($aturan?->radius_gps ?: self::RADIUS_DEFAULT);
-
-        $wm = $pr?->waktu_masuk ? substr($pr->waktu_masuk, 0, 5) : null;
-        $wp = $pr?->waktu_pulang ? substr($pr->waktu_pulang, 0, 5) : null;
-        $jm = $pr?->jarak_masuk_meter;
-
-        $statusDb = match (true) {
-            in_array($pr?->status_kehadiran, ['hadir', 'izin'], true) => $pr->status_kehadiran,
-            ! $p->mitra?->masukPada($tgl) => 'libur',
-            $pr?->status_kehadiran === 'alpha' => 'alpha',
-            default => $tgl < $hariIni ? 'alpha' : 'belum',
-        };
-        $tepat = $wm ? $wm <= $jamMasuk : null;
-        $st    = $statusDb === 'hadir' && $tepat === false ? 'terlambat' : $statusDb;
-
-        $label = [
-            'hadir' => 'Hadir Tepat Waktu', 'terlambat' => 'Terlambat',
-            'izin' => 'Izin / Sakit', 'belum' => 'Belum Presensi', 'alpha' => 'Alpha', 'libur' => 'Libur',
-        ][$st];
-
-        // Untuk form edit: pisahkan "sakit" dari "izin"
-        $catatanDb = (string) $pr?->catatan;
-        $sakit     = $statusDb === 'izin' && str_starts_with($catatanDb, self::AWALAN_SAKIT);
-        $raw       = match (true) {
-            $sakit            => 'sakit',
-            in_array($statusDb, ['belum', 'libur'], true) => '',
-            default           => $statusDb,
-        };
-        $catatanAsli = $sakit ? substr($catatanDb, strlen(self::AWALAN_SAKIT)) : $catatanDb;
-
-        $ket   = $st === 'izin' ? ($pr->foto_bukti ? 'Surat Dokter Diunggah' : ($pr->catatan ?: 'Izin')) : null;
-        $masuk = $wm ?? ($st === 'izin' ? $pr->created_at?->timezone(self::TZ)->format('H:i') : null);
-
-        return (object) [
-            'id'          => $p->id, // id penempatan, dipakai route ubah status
-            'nama'        => $p->siswa->nama,
-            'nis'         => $p->siswa->nis,
-            'kelas'       => $p->siswa->kelas,
-            'status'      => $st,
-            'raw'         => $raw,
-            'catatanAsli' => $catatanAsli,
-            'masuk'       => $masuk,
-            'pulang'      => $wp,
-            'jarak'       => $jm,
-            'akurat'      => $jm !== null ? $jm <= $radius : null,
-            'ket'         => $ket,
-
-            // Dibaca pop up detail (pklin.js)
-            'detail' => [
-                'nama'         => $p->siswa->nama,
-                'nis'          => $p->siswa->nis,
-                'kelas'        => $p->siswa->kelas,
-                'mitra'        => $p->mitra?->nama_instansi,
-                'tanggal'      => Carbon::parse($tgl)->format('d/m/Y'),
-                'status'       => $st === 'terlambat' ? 'hadir' : $st,
-                'status_label' => $label,
-                'radius'       => $radius,
-                'masuk' => [
-                    'waktu' => $wm,
-                    'ket'   => $wm ? ($tepat ? 'Tepat Waktu' : 'Terlambat, batas '.$jamMasuk) : null,
-                    'jarak' => $jm,
-                    'lat'   => $pr?->latitude_masuk,
-                    'lng'   => $pr?->longitude_masuk,
-                    'foto'  => $this->foto($pr?->foto_masuk),
-                ],
-                'pulang' => [
-                    'waktu' => $wp,
-                    'ket'   => $wp ? ($wp >= $jamPulang ? 'Sesuai jadwal' : 'Lebih awal, jadwal '.$jamPulang) : null,
-                    'jarak' => $pr?->jarak_pulang_meter,
-                    'lat'   => $pr?->latitude_pulang,
-                    'lng'   => $pr?->longitude_pulang,
-                    'foto'  => $this->foto($pr?->foto_pulang),
-                ],
-                'bukti'   => $this->foto($pr?->foto_bukti),
-                'catatan' => $pr?->catatan,
-                'kegiatan' => $p->daftarKegiatan(),
-            ],
-        ];
-    }
-
-    private function foto(?string $path): ?string
-    {
-        if (! $path) {
-            return null;
-        }
-
-        return preg_match('#^https?://#', $path) ? $path : asset('storage/'.ltrim($path, '/'));
     }
 }
