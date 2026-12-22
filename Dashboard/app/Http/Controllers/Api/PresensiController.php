@@ -7,6 +7,7 @@ use App\Models\Aturan;
 use App\Models\HariLibur;
 use App\Models\Penempatan;
 use App\Models\Presensi;
+use App\Services\RekapSiswaService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class PresensiController extends Controller
      * status=hadir        : foto + latitude + longitude. Kirim pertama = masuk, kedua = pulang.
      * status=izin / sakit : surat (pdf/jpg/png). Sakit disimpan sebagai izin + awalan catatan.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, RekapSiswaService $rekap): JsonResponse
     {
         $data = $request->validate([
             'status' => ['required', 'in:hadir,izin,sakit'],
@@ -37,7 +38,7 @@ class PresensiController extends Controller
         $sekarang = now(self::TZ);
         $tanggal = $sekarang->toDateString();
 
-        $penempatan = Penempatan::with('mitra')
+        $penempatan = Penempatan::with('mitra.aturan')
             ->where('status', 'aktif')
             ->whereHas('siswa', fn ($q) => $q->where('id_user', $request->user()->id))
             ->whereDate('tanggal_mulai', '<=', $tanggal)
@@ -56,12 +57,11 @@ class PresensiController extends Controller
             return $this->gagal('Hari ini libur: '.$libur->keterangan.'.');
         }
 
-        $aturan = Aturan::where('id_mitra', $penempatan->id_mitra)
-            ->where('hari', $sekarang->dayOfWeekIso)
-            ->first();
-        if ($aturan?->status === 'libur') {
+         $hari = $sekarang->dayOfWeekIso;
+        if (! $rekap->hariKerja($penempatan, $hari)) {
             return $this->gagal('Hari ini bukan hari masuk di tempat PKL Anda.');
         }
+        $aturan = $rekap->aturanHari($penempatan, $hari);
 
         $presensi = Presensi::where('id_penempatan', $penempatan->id)
             ->whereDate('tanggal', $tanggal)
