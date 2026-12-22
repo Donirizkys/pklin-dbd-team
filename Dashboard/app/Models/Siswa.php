@@ -18,4 +18,10 @@ class Siswa extends Model
     public function penempatan(){
         return $this->hasMany(Penempatan::class, 'id_siswa');
     }
+    public function fotoUrl(): ?string
+    {
+        $path = (string) $this->foto_profile;
+
+        return str_contains($path, '/') ? asset('storage/'.$path) : null;
+    }
 }
