@@ -125,15 +125,12 @@ Route::middleware(['auth', CheckRole::class.':mitra'])->prefix('mitra/penilaian'
 });
 
 Route::get('/check-db', function () {
-    return [
-        'database' => DB::connection()->getDatabaseName(),
-        'host' => DB::connection()->getConfig('host'),
-        'port' => DB::connection()->getConfig('port'),
-        'tables' => DB::select("
-            SELECT tablename
-            FROM pg_catalog.pg_tables
-            WHERE schemaname = 'public'
-        "),
-        'migrations' => DB::table('migrations')->count(),
-    ];
+    return DB::select("
+        SELECT
+            current_database() AS database,
+            current_user AS username,
+            inet_server_addr()::text AS server_ip,
+            inet_server_port() AS server_port,
+            current_schema() AS schema
+    ");
 });
