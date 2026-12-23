@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Support\BarisPresensi;
-use App\Models\{Guru, Mitra, Penempatan, Periode, Siswa};
+use App\Models\{Guru, Mitra, Penempatan, Periode, Presensi, Siswa};
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class MonitoringPresensiController extends Controller
 {
     private const TZ = 'Asia/Jakarta';
+
+    /** Awalan catatan untuk membedakan "sakit" dari "izin" (keduanya disimpan sebagai status izin). */
+    private const AWALAN_SAKIT = 'Sakit: ';
 
     public function index(Request $request)
     {
@@ -69,6 +74,50 @@ class MonitoringPresensiController extends Controller
             'mitraId', 'mitraList', 'guruId', 'guruList', 'status',
             'periodeList', 'periodeDipilih'
         ));
+    }
+    
+    public function ubahStatus(Request $request, int $penempatan): RedirectResponse
+    {
+        $hariIni = now(self::TZ)->toDateString();
+
+        $validator = Validator::make($request->all(), [
+            'tanggal'          => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$hariIni],
+            'status_kehadiran' => ['required', 'in:hadir,izin,sakit,alpha'],
+            'catatan'          => ['nullable', 'string', 'max:500', 'required_if:status_kehadiran,izin,sakit,alpha'],
+        ], [
+            'catatan.required_if' => 'Alasan / catatan wajib diisi untuk izin, sakit, atau alpha.',
+        ], [
+            'tanggal'          => 'tanggal',
+            'status_kehadiran' => 'status presensi',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->with('gagal', $validator->errors()->first());
+        }
+
+        $data = $validator->validated();
+
+        // Penempatan harus aktif dan berlaku pada tanggal tsb
+        $p = $this->dasar(null, $data['tanggal'], '', '', 0, 0)
+            ->whereKey($penempatan)->with('siswa')->firstOrFail();
+
+        $status  = $data['status_kehadiran'];
+        $catatan = trim((string) ($data['catatan'] ?? ''));
+
+        if ($status === 'sakit') {
+            $catatan = self::AWALAN_SAKIT.$catatan;
+        }
+
+        Presensi::updateOrCreate(
+            ['id_penempatan' => $p->id, 'tanggal' => $data['tanggal']],
+            [
+                // Sakit disimpan sebagai izin, dibedakan lewat awalan catatan
+                'status_kehadiran' => $status === 'sakit' ? 'izin' : $status,
+                'catatan'          => $catatan !== '' ? $catatan : null,
+            ]
+        );
+
+        return back()->with('sukses', 'Status presensi '.$p->siswa->nama.' berhasil disimpan.');
     }
 
     private function dasar(?int $pid, string $tgl, string $q, string $kelas, int $mitraId, int $guruId): Builder

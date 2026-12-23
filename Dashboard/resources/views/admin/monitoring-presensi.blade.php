@@ -19,6 +19,9 @@
     <p class="page-sub">Pemantauan real-time kehadiran seluruh siswa PKL lintas instansi Mitra DUDI, validasi radius lokasi GPS, serta status keterlambatan dan izin.</p>
   </div>
 
+  @if (session('sukses'))<div class="alert-ok" role="status">{{ session('sukses') }}</div>@endif
+  @if (session('gagal'))<div class="alert" role="alert">{{ session('gagal') }}</div>@endif
+
   <div class="stats stats-4 mon-stats">
     <div class="card stat"><div class="stat-top"><span class="mono lbl">HADIR TEPAT WAKTU</span><span class="stat-ico green"><x-icon name="check-circle" :size="18" /></span></div>
       <div class="stat-val"><b class="green">{{ $stats['tepat'] }}</b><span>/ {{ $stats['total'] }} Siswa</span></div></div>
@@ -60,7 +63,7 @@
     <div class="table-wrap">
       <table class="tbl mon-table">
         <thead>
-          <tr><th>Siswa</th><th>Mitra DUDI &amp; Pembimbing</th><th>Waktu Presensi</th><th>Radius</th><th>Status Presensi</th><th class="aksi">Keterangan</th></tr>
+          <tr><th>Siswa</th><th>Mitra DUDI &amp; Pembimbing</th><th>Waktu Presensi</th><th>Radius</th><th>Status Presensi</th><th style="text-align:right">Aksi</th></tr>
         </thead>
         <tbody>
           @forelse ($rows as $r)
@@ -100,7 +103,16 @@
                 @endif
               </td>
               <td><span class="badge {{ $badge[$r->status][0] }}">&bull; {{ $badge[$r->status][1] }}</span></td>
-              <td class="aksi"><button type="button" class="btn-detail" data-detail="{{ json_encode($r->detail) }}">Detail</button></td>
+              <td class="aksi">
+                <div class="aksi-btns">
+                  <button type="button" class="btn-detail" data-detail="{{ json_encode($r->detail) }}">Detail</button>
+                  <button type="button" class="btn-edit-status" data-status-edit
+                          data-action="{{ route('admin.monitoring.status', $r->id) }}"
+                          data-nama="{{ $r->nama }}" data-status="{{ $r->raw }}" data-catatan="{{ $r->catatanAsli }}">
+                    <x-icon name="pencil" :size="13" /> Edit Status
+                  </button>
+                </div>
+              </td>
             </tr>
           @empty
             <tr><td colspan="6" class="empty">Tidak ada siswa dengan penempatan aktif yang cocok dengan filter ini.</td></tr>
@@ -118,6 +130,42 @@
     <button type="button" class="modal-x" data-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
     <h3 id="pmTitle">Detail Presensi</h3>
     <div id="pmBody"></div>
+  </div>
+</div>
+
+{{-- Pop up edit status --}}
+<div class="modal js-modal" id="modalStatus" hidden>
+  <div class="modal-box modal-sm">
+    <button type="button" class="modal-x" data-modal-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
+    <h3>Edit Status Presensi</h3>
+    <p class="del-text">Ubah status presensi <b id="statusNama"></b> pada {{ \Carbon\Carbon::parse($tgl)->format('d/m/Y') }}.</p>
+    <form method="POST" id="formStatus" action="">
+      @csrf
+      @method('PUT')
+      <input type="hidden" name="tanggal" value="{{ $tgl }}">
+      <div class="fm-grid" style="grid-template-columns:1fr;margin-top:14px">
+        <div class="fm-field">
+          <label for="st-status">Status Presensi <i>*</i></label>
+          <select id="st-status" name="status_kehadiran" class="fm-input" required>
+            <option value="">Pilih status...</option>
+            <option value="hadir">Hadir</option>
+            <option value="izin">Izin</option>
+            <option value="sakit">Sakit</option>
+            <option value="alpha">Alpha</option>
+          </select>
+          <span class="fm-hint">Status "Terlambat" dihitung otomatis dari jam masuk siswa.</span>
+        </div>
+        <div class="fm-field">
+          <label for="st-catatan">Alasan / Catatan</label>
+          <textarea id="st-catatan" name="catatan" class="fm-input" maxlength="500"></textarea>
+          <span class="fm-hint">Wajib diisi untuk izin, sakit, atau alpha.</span>
+        </div>
+      </div>
+      <div class="fm-actions">
+        <button type="button" class="btn-ghost" data-modal-close>Batal</button>
+        <button type="submit" class="btn-primary">Simpan Status</button>
+      </div>
+    </form>
   </div>
 </div>
 @endsection
