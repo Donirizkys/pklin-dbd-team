@@ -64,6 +64,7 @@ Route::middleware(['auth', CheckRole::class.':admin'])->prefix('admin/penempatan
 });
 
 Route::middleware(['auth', CheckRole::class.':admin'])->get('/admin/monitoring-presensi', [MonitoringPresensiController::class, 'index'])->name('admin.monitoring.index');
+Route::middleware(['auth', CheckRole::class.':admin'])->put('/admin/monitoring-presensi/{penempatan}', [MonitoringPresensiController::class, 'ubahStatus'])->whereNumber('penempatan')->name('admin.monitoring.status');
 
 Route::middleware(['auth', CheckRole::class.':admin'])->prefix('admin/laporan-rekap')->name('admin.laporan.')->group(function(){
     Route::get('/',[LaporanRekapController::class,'index'])->name('index');
